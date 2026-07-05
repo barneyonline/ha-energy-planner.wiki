@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="260" viewBox="0 0 1280 260" role="img" aria-label="Safety and Production">
+  <rect width="1280" height="260" fill="#18181b"/>
+  <rect x="0" y="180" width="1280" height="80" fill="#991b1b"/>
+  <text x="80" y="118" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="700" fill="#f8fafc">Safety and Production</text>
+  <text x="80" y="166" font-family="Arial, Helvetica, sans-serif" font-size="25" fill="#fecaca">Dry-run, preflight, arming, active control gates, pause, resume, and rollback</text>
+</svg>

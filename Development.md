@@ -1,115 +1,120 @@
 <img src="images/banners/development.svg" alt="Development banner" width="100%">
 
-Use this page as a contributor map for the Energy Planner integration source layout, runtime shape, test harness, validation scripts, and safety rules.
-
-## Contents
-
-- [Runtime shape](#runtime-shape)
-- [Repository layout](#repository-layout)
-- [Test harness](#test-harness)
-- [CI parity checks](#ci-parity-checks)
-- [Development notes](#development-notes)
-- [Related pages](#related-pages)
+Use this page as a contributor map for the v1.0 integration. Run the commands below from the [integration repository](https://github.com/barneyonline/ha-energy-planner), not this separate wiki checkout. Read that repository's `AGENTS.md` before making source changes.
 
 ## Runtime shape
 
-The integration creates one Planner Hub config entry. Planning-area subentries add Energy, Climate, Presence, Enphase, AI, and EV mappings. The coordinator builds a decision context, runs HAEO where available, creates a deterministic plan, records compact evidence, and asks the executor to evaluate due actions.
+Each named config entry owns one coordinator, one device, its entities, entry-scoped storage, and managed background work. Configure stores mappings and policy centrally. HAEO/HAFO and planning-area subentries are retired.
 
 ```mermaid
 flowchart TD
-    A["Config flow"] --> B["Planner Hub entry"]
-    B --> C["Planning-area subentries"]
-    C --> D["Coordinator"]
-    D --> E["Input Manager"]
-    E --> F["Decision Context"]
-    F --> G["HAEO Adapter"]
-    F --> H["Deterministic Planner"]
-    G --> H
-    H --> I["Constraint Validator"]
-    I --> J["Store"]
-    I --> K["Executor"]
-    K --> L["EV adapter"]
-    K --> M["Daikin adapter"]
-    K --> N["Enphase adapter"]
+    A[Named entry and Configure] --> B[Coordinator]
+    B --> C[Normalized inputs and weather]
+    D[Recorder history] --> E[Background load and EV training]
+    E --> C
+    C --> F[Deterministic EV, HVAC, and battery planning]
+    F --> G[Hard constraints and plan commit]
+    G --> H[Entities, Plan calendar, diagnostics]
+    G --> I[Serialized executor and runtime gates]
+    I --> J[Durable recovery metadata]
+    J --> K[EV, HVAC, and Enphase control]
+    K --> L[Service adapters and confirmed feedback]
+    M[Explain button] --> N[Bounded AI Task request]
+    G --> N
+    N --> H
 ```
 
-## Repository layout
+Planning and device execution are decoupled so slow command feedback does not block refreshes. New plans replace stale queued work. Control transactions remain serialized, and teardown drains entry-owned work before the old coordinator loses authority.
 
-Integration source lives in `custom_components/ha_energy_planner/`.
+## Source layout
 
-Important modules:
+All modules below are under `custom_components/ha_energy_planner/`:
 
-- `config_flow.py`: setup, reconfigure, options, subentry flows, selector validation
-- `coordinator.py`: refresh lifecycle, state listeners, context build, HAEO phases, persistence, AI throttling, execution handoff
-- `inputs.py`: Home Assistant state normalization and confidence-source evidence
-- `planner.py`: deterministic planning logic, confidence calculation, device timelines
-- `constraints.py`: hard-constraint validation
-- `executor.py`: active-mode gate, dry-run skip behavior, audit outcomes, rollback notifications
-- `preflight.py`: non-commanding readiness checks
-- `storage.py`: versioned Store persistence
-- `diagnostics.py`: redacted diagnostics
-- `discovery.py`: non-commanding capability discovery
-- `ev_adapter.py`, `hvac_adapter.py`, `enphase_adapter.py`, `haeo_adapter.py`: service adapters
-- `sensor.py`, `binary_sensor.py`, `switch.py`, `button.py`: Home Assistant entities
+| Modules | Responsibility |
+| --- | --- |
+| `config_flow.py`, `entry_data.py`, `subentry_migration.py`, `entity_registry_migration.py` | Named setup, combined settings, legacy migration and entity/device preservation. |
+| `coordinator.py`, `startup_recovery.py`, `task_lifecycle.py`, `notifications.py` | Refresh, recovery, work lifetime, and deferred/deduplicated notifications. |
+| `inputs.py`, `forecasts.py`, `weather.py` | Input normalization, source/coverage evidence, weather deadlines and cache. |
+| `training.py`, `recorder_import.py`, `load_forecast.py`, `forecast_accuracy.py`, `thermal_model.py`, `ev.py` | Background history import, model training/calibration, and EV history. |
+| `planner.py`, `planner_ev.py`, `planner_hvac.py`, `planner_battery.py`, `planner_confidence.py`, `planner_values.py` | Deterministic allocation, device decisions, confidence, and value comparison. |
+| `constraints.py`, `preflight.py`, `discovery.py`, `safety.py` | Hard constraints, readiness, capabilities, and strict persisted safety-state parsing. |
+| `executor.py`, `ev_control.py`, `hvac_control.py`, `enphase_control.py`, `command_models.py` | Serialized command/ownership transactions and execution evidence. |
+| `ev_adapter.py`, `hvac_adapter.py`, `enphase_adapter.py`, `adapter_helpers.py` | Home Assistant service calls, bounded confirmation, and rollback. |
+| `storage.py`, `durable_storage.py` | Versioned storage, acknowledged writes, dirty generations, cancellation and retry. |
+| `ai_advisor.py`, `advice_runtime.py` | On-demand structured AI requests, privacy, validation, and lifetime checks. |
+| `entity.py`, entity platform modules, `plan_presentation.py`, `planner_presentation.py`, `diagnostics.py` | Stable entity surfaces, calendar/summary presentation, and bounded redacted evidence. |
 
-Tests live under `tests/`.
+Tests and replay, live-schema, history, runtime, and upgrade fixtures live under `tests/`. `docs/requirements-audit.md` and `quality_scale.yaml` track implementation evidence. The pre-1.0 specification is archived in `docs/archive/` and is not the current contract.
 
-## Test harness
+## Validation commands
 
-Run the full local validation gate:
+Development uses Python **3.14+** and Docker. Compatibility versions are centralized in `hacs.json` and `[tool.energy-planner.support]` in `pyproject.toml`. The full gate defaults to the pinned Home Assistant baseline rather than floating stable.
 
-```bash
-HEP_SKIP_HA_SMOKE=1 scripts/docker-validate.sh
-```
-
-Run the full gate including Home Assistant smoke test:
+Full validation, including runtime compatibility and package smoke:
 
 ```bash
 scripts/docker-validate.sh
 ```
 
-Run a targeted test file:
+Local gate without the final compatibility/package-smoke phase:
 
 ```bash
-docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work ghcr.io/home-assistant/home-assistant:stable python3 -m pytest -q tests/test_sensor.py
-```
-
-## CI parity checks
-
-Local validation includes:
-
-- Python compile checks
-- shell syntax checks
-- quality-scale evidence validation
-- pytest with 100% coverage
-- replay fixtures
-- live-schema fixture validation
-- real-history fixture validation
-- Home Assistant `check_config`
-- optional Docker Home Assistant smoke test
-
-Useful targeted commands:
-
-```bash
-docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work ghcr.io/home-assistant/home-assistant:stable python3 scripts/validate_quality_scale.py
-docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work ghcr.io/home-assistant/home-assistant:stable python3 -m pytest -q
 HEP_SKIP_HA_SMOKE=1 scripts/docker-validate.sh
 ```
 
-## Development notes
+Fast focused development loop (this helper currently uses floating stable):
 
-- Keep Home Assistant I/O async.
-- Do not log tokens, prompts, raw AI output, precise addresses, or unnecessary location history.
-- Keep active control fail-closed.
-- Preserve dry-run as the primary validation path.
-- AI advice must remain advisory and schema-bounded.
-- Add or update tests beside every behavior change.
-- Maintain 100% coverage for changed Python modules.
-- Update README, wiki, `docs/requirements-audit.md`, or `quality_scale.yaml` when behavior or evidence changes.
-- Prefer existing Home Assistant entities and services over direct vendor APIs.
+```bash
+scripts/docker-pytest-fast.sh tests/test_sensor.py
+```
+
+Pinned focused checks and quality evidence:
+
+```bash
+HEP_TEST_IMAGE="$(python3 scripts/support_policy.py image)"
+docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work "$HEP_TEST_IMAGE" python3 -m pytest -q tests/test_sensor.py
+docker run --rm -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/work" -w /work "$HEP_TEST_IMAGE" python3 scripts/validate_quality_scale.py
+scripts/docker-mypy.sh
+```
+
+The full gate includes compilation, Ruff, strict mypy, shell syntax, export-tool dry runs, quality evidence, pytest, replay/schema/history validation, Home Assistant `check_config`, real-runtime compatibility checks, and installation smoke from the built ZIP. It records image and tool versions.
+
+Coverage must be **100% of executable statements**. Branch coverage is measured separately, with per-module uncovered-branch limits in `tests/branch-coverage-baseline.json`; new modules have no gap allowance. Do not describe this as 100% branch coverage or increase limits simply to pass a change.
+
+Pull-request CI selects checks from changed paths using `scripts/select_ci_checks.py`; pushes and manual runs retain broader coverage. Weekly runtime checks also detect upstream Home Assistant changes. Source behavior changes still require the repository's full validation gate.
+
+## Safety contracts to preserve
+
+- Confirm durable recovery metadata before acquiring a device. Failed writes remain retryable and cannot grant command authority.
+- A service acceptance or timeout is not proven device state. Keep uncertain ownership and EV grid reservations until confirmed reconciliation.
+- Preserve operator intent separately from effective Armed authority. Stop/restore paths remain available when ordinary starts are blocked.
+- Preserve user thermostat/zone changes when they supersede saved rollback targets.
+- Keep shared multi-EV reservations atomic and conservative across failed commands, reloads, and restarts.
+- Publish background model and AI results only for the current configuration and coordinator lifetime.
+- Keep Home Assistant I/O asynchronous and evidence bounded; exclude secrets, raw AI content, and unnecessary location history.
+- Use meaningful failure, cancellation, concurrent-control, reconstructed-runtime, and decision-replay tests for changed behavior.
+
+## Stable releases and interfaces
+
+Within 1.x, live entity unique IDs, service names, and valid service fields/results are compatibility contracts. `review`, `recovery`, and `active` are stable Mode values. Diagnostic attributes, Store internals, generated summaries, and calendar text are not stable automation APIs.
+
+Release preparation must use the current [release checklist](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/release-checklist.md). It requires the full automated gate, exact-revision operating evidence for stable publication, deterministic ZIP/checksum validation, package smoke, and review of required GitHub checks. Synthetic tests alone do not substitute for observed device cycles.
+
+See [stable contracts](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/stable-release.md) for supported upgrades and storage/removal policy.
+
+## Wiki banners
+
+The wiki uses self-contained SVG banners with the integration's cyan-to-green branding. To update a title, subtitle, or topic icon, edit `scripts/generate_banners.py` in the **wiki repository**, then run:
+
+```bash
+python3 scripts/generate_banners.py
+```
+
+The canonical logo is retained in `images/brand/energy-planner.svg`. Regenerate the whole set together and check the rendered result before committing. Existing banner filenames and wiki page URLs remain stable.
 
 ## Related pages
 
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Setup and Configuration](Hub-and-Input-Setup)
 - [Safety and Production](Safety-and-Production)
+- [Upgrading and Changes](Upgrading-and-Changes)
 - [Troubleshooting](Troubleshooting)

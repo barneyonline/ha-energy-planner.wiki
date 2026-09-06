@@ -1,160 +1,128 @@
 <img src="images/banners/safety-and-production.svg" alt="Safety and Production banner" width="100%">
 
-Use this page to operate Energy Planner safely: dry-run, preflight, production gate, production arming, pause/resume, support bundles, and rollback.
+Use **Automatic control**, the individual device-control switches, **Armed**, and **Mode** to operate the current integration. The old Enabled and Dry run switches are retired; review planning is the normal way to validate behavior before enabling automatic control.
 
-## Contents
+## Review before control
 
-- [Safety defaults](#safety-defaults)
-- [Dry-run workflow](#dry-run-workflow)
-- [Preflight](#preflight)
-- [Production gate](#production-gate)
-- [Active control](#active-control)
-- [Pause and resume](#pause-and-resume)
-- [Rollback](#rollback)
-- [Support bundle](#support-bundle)
-- [Related pages](#related-pages)
+1. Map energy inputs, device controls, feedback, and realistic operating limits.
+2. Enable **Climate control**, **EV control**, or **Enphase control** for the areas you intend to evaluate. All are off by default.
+3. Leave **Automatic control** off.
+4. Review **Current state**, **Next actions**, **Plan health**, model coverage, and the **Plan** calendar across household conditions.
+5. Allow at least **three healthy review cycles** with current configuration evidence and a usable load model.
+6. Run `ha_energy_planner.run_preflight` and resolve its blocking checks.
+7. Turn on **Automatic control** when the plan and mapped device behavior are understood.
 
-## Safety defaults
+Automatic control performs guarded activation. An early activation attempt can report incomplete review progress instead of arming. The old Dry-run comparison and Production readiness sensors are no longer available; use the current entities and safety-check response.
 
-Energy Planner starts fail-closed:
+Review planning does not acquire device control, but releasing previously owned equipment remains possible. Turning off a control is therefore also a restoration operation, not a promise of zero service calls.
 
-- **Enabled** is off by default.
-- **Dry run** is on by default.
-- Device-specific active controls are off by default.
-- Production control is not armed by default.
-- Unsafe, stale, missing, or invalid required inputs block active control.
-- AI advice is optional and advisory only.
+## Intent, authority, and mode
 
-## Dry-run workflow
+| Surface | Meaning |
+| --- | --- |
+| Automatic control | Retained operator request for active operation. |
+| Armed | Effective authority to issue commands, subject to each action's runtime checks. |
+| Mode: `review` | Reviewing plans without effective active control. |
+| Mode: `recovery` | Automatic-control startup recovery is in progress. |
+| Mode: `active` | Effective automatic control is active. |
 
-Dry-run is the main validation path.
+Normal commands require current safe evidence, relevant device control enabled, effective arming, no applicable pause/override, usable controls and feedback, and hard constraints rechecked immediately before execution. New ownership also requires a confirmed durable storage write before sending commands.
 
-1. Turn **System Enabled** on.
-2. Leave **System Dry run** on.
-3. Press **System Replan**.
-4. Review **System Dry-run comparison**.
-5. Review the Climate, Enphase, and EV 24-hour plan sensors.
-6. Review **System Confidence breakdown**.
-7. Repeat through several household conditions.
+Preflight checks current inputs, enabled device capabilities, service availability, Recorder/model readiness, plan health, pauses, and reviewed production evidence. Only selected control areas must be ready. An EV-only fault or pause need not block eligible climate control; unsafe shared energy inputs still affect dependent areas. Optional AI readiness does not block deterministic control.
 
-Equivalent service call:
+<img src="images/safety-check-result.png" alt="Preflight passed notification reporting active control ready, with an advisory that the planner is no longer in the default first-run safe mode" width="487">
 
-```yaml
-service: ha_energy_planner.replan
-```
+*Example safety-check notification from an active installation. The safe-first-run item is marked advisory, so it can appear under Failing checks while the overall result is passed. Read the overall result and distinguish advisory items from blocking failures.*
 
-Dry-run generates candidate actions and timelines but the executor records them as dry-run and does not send device commands.
+## Stop, pause, and restore
 
-## Preflight
+Turning off **Automatic control** or an individual device-control switch blocks new control and attempts restoration. A device switch stays off even if restoration fails, leaving recovery evidence visible for retry. Turning off one area does not turn off unrelated selected areas.
 
-Run preflight before active control:
+Pause a selected area for a bounded duration:
 
 ```yaml
-service: ha_energy_planner.run_preflight
-```
-
-Or press **Run preflight** on the System device.
-
-Preflight checks:
-
-- safe first-run mode
-- configured entities present and available
-- configured services registered
-- recorder availability
-- production gate readiness
-- production control arming
-- non-commanding capability discovery for HAEO, EV, HVAC, Enphase, and AI
-
-## Production gate
-
-Production gate readiness requires:
-
-- no blocking preflight failures
-- healthy dry-run cycles
-- device controls explicitly enabled
-- production control explicitly armed
-
-The production readiness sensor shows:
-
-- armed state
-- dry-run ready cycle count
-- last dry-run ready timestamp
-- device control toggles
-- pause state
-
-## Active control
-
-Active device commands require all of these:
-
-1. Planner enabled.
-2. Dry run disabled.
-3. Inputs healthy enough for the action.
-4. Device class control enabled.
-5. Production control armed.
-6. No active pause for the relevant asset.
-7. Action still passes hard constraints immediately before execution.
-
-Disable dry-run only after you understand the current plan, the preflight result, and the rollback path.
-
-## Pause and resume
-
-Pause all control:
-
-```yaml
-service: ha_energy_planner.pause_control
+action: ha_energy_planner.pause_control
 data:
-  duration_minutes: 60
-  asset: all
-  reason: user_pause
-```
-
-Pause only one asset class:
-
-```yaml
-service: ha_energy_planner.pause_control
-data:
-  duration_minutes: 240
+  config_entry_id: YOUR_PLANNER_ENTRY_ID
   asset: ev
+  duration_minutes: 60
   reason: user_pause_ev
 ```
 
-Resume:
+Accepted assets are **`all`**, **`ev`**, **`daikin`** (climate), and **`enphase`**. Duration is **1–10080 minutes**. Use `resume_control` to clear the active pause; expired pauses are inactive even if their historical reason remains visible. The former one-hour/four-hour pause buttons are retired.
+
+If behavior is wrong:
+
+1. Turn off **Automatic control** or the affected device-control switch.
+2. Run **Restore safe state**.
+3. Verify actual EV, Enphase, main thermostat, zone, and automation states.
+4. Export a support bundle and resolve the reported cause before resuming.
 
 ```yaml
-service: ha_energy_planner.resume_control
+action: ha_energy_planner.restore_safe_state
 data:
-  reason: user_resume
-```
-
-## Rollback
-
-If anything looks wrong:
-
-1. Press **Restore safe state** or call `ha_energy_planner.restore_safe_state`.
-2. Turn **Enabled** off.
-3. Turn **Dry run** on.
-4. Manually verify EV charging, Enphase profile, and climate automation state.
-5. Export a support bundle.
-6. Leave active control disabled until the cause is understood.
-
-```yaml
-service: ha_energy_planner.restore_safe_state
-data:
+  config_entry_id: YOUR_PLANNER_ENTRY_ID
   reason: user_restore
 ```
 
-## Support bundle
+Restoration retains unresolved ownership until it is confirmed. A service timeout can happen after a device accepted the command. Safety stops/releases remain eligible in conditions that block normal starts; confirmation and retained recovery evidence still matter.
 
-Export a support bundle before reporting issues or enabling production:
+## Restart and recovery
+
+Previously active installations retain Automatic control intent across Home Assistant restart. Eligible entries can resume Armed immediately under the existing runtime gates, with a **ten-minute startup safety grace** beginning when Home Assistant reaches `RUNNING`.
+
+If validation is unsafe at the deadline, the planner disarms and restores devices while retaining the Automatic control request. Recovery retries at bounded intervals, requires **three consecutive healthy checks**, and resets progress after an unhealthy check. Unexpected recovery failures back off **30 seconds**. A temporary pause that blocks all enabled areas can retain a recovery handoff and resume after the pause clears.
+
+An operator stop, changed configuration, or explicit arm/disarm supersedes the old recovery attempt. Whole-system shutdown preserves ownership and EV reservations; reload/removal attempts restoration and drains old work before teardown. Do not toggle Automatic control merely to clear a Recovery label; inspect its evidence first.
+
+## Storage and command failures
+
+Before acquiring EV, HVAC, or Enphase control, the integration must confirm that recovery metadata reached Home Assistant storage. Failed writes block new acquisitions and remain pending for retry. Shutdown-deferred writes must be flushed before granting command authority.
+
+Restoration remains available when saving fails. Disarming restores planner-owned HVAC zones and automations before saving the disarmed state; a subsequent save failure is still reported and retryable. Correct disk capacity or storage permissions, verify device feedback, and retry the reported recovery path.
+
+Device-service dispatch, including restoration, has a **30-second deadline**. Unconfirmed commands retain ownership and capacity evidence rather than assuming success or rollback. EV feedback confirmation has separate timeout/retry settings; see [EV Charging](EV-Charging#confirmation-plug-in-auto-start-and-recovery).
+
+## Advanced controls and safety bypass
+
+Advanced replan, safety-check, arm/disarm, and resume buttons are disabled by default in the entity registry. Enable them if needed or use the actions below. Manual arming still requires current preflight and reviewed evidence; changed policy/mappings can invalidate that evidence.
+
+**Configure → Safety and troubleshooting → Bypass safety gates** is off by default. It waives the household-load 90% coverage threshold and production preflight/review requirements for arming, reducing protection. Device selection, command execution, service errors, and feedback confirmation remain enforced. Leave it off for normal operation and fix the reported source problem.
+
+Notification controls do not weaken safety gates. Repeated actionable alerts are deduplicated, and startup alerts wait until Home Assistant is running. Explicit safety-check button presses still report success or failure.
+
+## Home Assistant actions
+
+All actions use the `ha_energy_planner` domain. Replace `YOUR_PLANNER_ENTRY_ID` in examples; omit `config_entry_id` only when exactly one planner is loaded. Reason fields should contain compact audit codes, not private free-form notes.
+
+| Action | Purpose / additional fields |
+| --- | --- |
+| `replan` | Request an immediate refresh. |
+| `run_preflight` | Return readiness checks without issuing device commands. |
+| `export_diagnostics` | Return redacted diagnostic state. |
+| `export_support_bundle` | Return preflight and redacted diagnostics. |
+| `restore_safe_state` | Restore planner-owned devices; optional `reason`. |
+| `pause_control` | Required `duration_minutes`; optional `asset` and `reason`. |
+| `resume_control` | Clear the active pause; optional `reason`. |
+| `set_ev_ready_by` | Required local `ready_by` time; persisted. |
+| `set_manual_hvac_override` | Required `duration_minutes` (1–1440); optional `reason`. |
+| `arm_production_control` | Advanced guarded arming; optional `reason`. |
+| `disarm_production_control` | Advanced disarming; optional `reason`. |
+
+Capture returned evidence in an automation or script with `response_variable`:
 
 ```yaml
-service: ha_energy_planner.export_support_bundle
+action: ha_energy_planner.export_support_bundle
+data:
+  config_entry_id: YOUR_PLANNER_ENTRY_ID
+response_variable: planner_support
 ```
 
-The bundle contains preflight and redacted diagnostics, including compact plan, HAEO, AI, confidence, ownership, and audit state.
+The bundle includes bounded plan, input/model, ownership, production, recovery, AI, and execution-audit evidence. Review it for household details before sharing. See the current [action definitions](https://github.com/barneyonline/ha-energy-planner/blob/main/custom_components/ha_energy_planner/services.yaml).
 
 ## Related pages
 
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Setup and Configuration](Hub-and-Input-Setup)
 - [Troubleshooting](Troubleshooting)
+- [Upgrading and Changes](Upgrading-and-Changes)
 - [Development](Development)

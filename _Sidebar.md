@@ -4,7 +4,8 @@
 
 - [Home](Home)
 - [Installation](Installation)
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Upgrading and Changes](Upgrading-and-Changes)
+- [Setup and Configuration](Hub-and-Input-Setup)
 - [Troubleshooting](Troubleshooting)
 
 ## Planning guides

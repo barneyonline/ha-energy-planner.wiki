@@ -1,118 +1,78 @@
-<img src="images/banners/hub-and-input-setup.svg" alt="Hub and Input Setup banner" width="100%">
+<img src="images/banners/hub-and-input-setup.svg" alt="Setup and Configuration banner" width="100%">
 
-Use this page to understand the Planner Hub, planning-area subentries, entity selection, reconfiguration, and the device/entity structure created by Energy Planner.
+Create a named planner, then use **Configure** to manage its inputs and policy. The page name is retained for existing links; current versions use one device per entry rather than a Planner Hub with planning-area subentries.
 
-## Contents
+## Configuration sections
 
-- [Planner Hub](#planner-hub)
-- [Planning-area entries](#planning-area-entries)
-- [Device and entity structure](#device-and-entity-structure)
-- [Reconfigure inputs](#reconfigure-inputs)
-- [Entity selection rules](#entity-selection-rules)
-- [Recommended setup order](#recommended-setup-order)
-- [Related pages](#related-pages)
+| Section | Inputs and settings |
+| --- | --- |
+| **Energy, battery, grid, and data** | Import/export tariffs, primary and optional second PV forecast, measured household load, battery SOC, optional carbon and observed PV power; battery capacity/efficiency/power limits, grid limits, freshness, outage grace, and confidence thresholds. |
+| **Climate and presence** | Main thermostat, comfort helpers, people, optional HVAC power/weather, zones, automations, scheduler guard pair, manual override; preconditioning and cycle policy. |
+| **Enphase** | Profile entity, scenario profile names, minimum hold time, and minimum savings. |
+| **Safety and troubleshooting** | Optional AI Task provider, AI timeout, notifications, command cooldowns, daily action caps, and default-off Bypass safety gates. |
+| **EV charging** | SOC, charging state, vehicle target SOC, optional connection state, charger controls, ready-by time, charge rate, continuous/opportunistic/daylight policy, keep-on, and confirmation settings. |
+| **Planning and priorities** | Planning horizon, interval, and six distinct ordered objectives: cost, comfort, EV readiness, battery reserve, solar self-consumption, and carbon. |
 
-## Planner Hub
+Configure only the device areas you intend to use. Leave optional entity fields empty when no suitable source exists. Runtime control switches live on the device, separately from Configure.
 
-The first setup flow creates the Planner Hub. It does not require any inputs.
+<img src="images/configuration-overview.png" alt="Energy Planner Configure dialog with its six settings sections collapsed" width="588">
 
-The hub exposes system controls and diagnostics, including:
-
-- **Enabled** switch
-- **Dry run** switch
-- **AI enabled** switch
-- **Replan** button
-- **Run preflight** button
-- **Restore safe state** button
-- **Arm production control** and **Disarm production control** buttons
-- **Pause control** and **Resume control** buttons
-- Plan status, confidence breakdown, dry-run comparison, production readiness, control block reason, execution audit, support bundle summary
-
-## Planning-area entries
-
-Inputs are added after the hub is created. Use the buttons at the top of the Energy Planner integration page.
-
-| Area | Required when used | Optional inputs |
-| --- | --- | --- |
-| Energy | Import price, export price, PV forecast, baseline load forecast, battery SOC | HAEO is configured through the default `haeo.optimize` service when available. |
-| Climate | Climate entity, comfort low/high helpers | HVAC power sensor, weather, automations, scheduler helper, manual override helper. |
-| Presence | One or more person entities | None. |
-| Enphase | System profile select entity | Restore, consume battery, and charge battery profile names. |
-| AI | AI Task entity | AI enable switch controls whether advice is requested. |
-| EV | EV SOC | Charging state, connected state, target SOC helper, ready-by helper, start and stop controls. |
-
-## Device and entity structure
-
-Energy Planner follows a hub-style Home Assistant layout:
-
-```mermaid
-flowchart TD
-    A["Energy Planner hub"] --> B["System device"]
-    A --> C["Energy device"]
-    A --> D["Climate device"]
-    A --> E["Presence device"]
-    A --> F["Enphase device"]
-    A --> G["AI device"]
-    A --> H["EV device"]
-    B --> I["Safety controls and diagnostics"]
-    C --> J["Cost, confidence, tariffs, forecasts"]
-    D --> K["Climate current state, next state, 24-hour plan"]
-    E --> L["Occupancy state"]
-    F --> M["Profile current state, next state, 24-hour plan"]
-    G --> N["Advice status and rejection reason"]
-    H --> O["Charging plan, current charge state, next charge state"]
-```
-
-Each planning area is its own Home Assistant device with relevant entities underneath it. This keeps the integration page readable and makes it easier to add selected entities to dashboards.
-
-## Reconfigure inputs
-
-Use the gear or overflow menu on the planning-area device to reconfigure mapped inputs.
-
-Reconfigure flows are available for:
-
-- Energy
-- Climate
-- Presence
-- Enphase
-- AI
-- EV
-
-Successful reconfiguration shows **Reconfigure Successful**.
-
-## Entity selection rules
-
-Energy Planner validates entity domains and units before accepting inputs.
-
-Examples:
-
-- Battery SOC must be a percentage sensor or compatible percentage state.
-- EV target SOC can be a number/input number/select/input select helper, or a read-only battery percentage sensor.
-- EV ready-by can be a time/input datetime/input text/select/input select entity.
-- EV start/stop controls can be switch, button, input boolean, or input button entities.
-- PV forecast can be power or energy forecast data.
-- Weather should be a weather entity when using climate planning.
-
-For Solcast PV Forecast, choose **Forecast Today**, not **Peak Forecast Today**. Energy Planner needs the detailed forecast points, not only the peak value. If you need a full rolling 24-hour Solcast horizon, create a combined Today/Tomorrow template sensor.
-
-For Bureau of Meteorology, choose the **Hourly** weather entity for climate planning.
+*The six sections share one Configure dialog and Submit button.*
 
 ## Recommended setup order
 
-1. Add the Planner Hub.
-2. Add Energy inputs.
-3. Add Presence inputs.
-4. Add Climate inputs.
-5. Add Enphase inputs.
-6. Add EV inputs.
-7. Add AI only after the deterministic plan surfaces are behaving as expected.
-8. Turn **Enabled** on and keep **Dry run** on.
-9. Press **Replan**.
-10. Review dry-run comparison, confidence breakdown, 24-hour plans, and preflight.
+1. Create the entry with a unique **Planner name**.
+2. Open **Configure → Energy, battery, grid, and data** and map forecasts, gross household consumption, and battery SOC. Confirm Recorder history and realistic battery/grid limits.
+3. Add EV inputs, climate/presence, or Enphase as needed. Review each area's operating and feedback settings.
+4. Set the horizon and priorities. The default horizon is **12 hours**, with **5-minute** slots; preserve a longer horizon only when forecasts support it.
+5. Enable the relevant **Climate control**, **EV control**, and **Enphase control** switches while leaving **Automatic control** off.
+6. Review model readiness, **Current state**, **Next actions**, and the **Plan** calendar. Use `ha_energy_planner.replan` for an immediate refresh if needed.
+7. Run `ha_energy_planner.run_preflight`, resolve blockers, and follow [Safety and Production](Safety-and-Production) before enabling Automatic control.
+
+## Device and entity structure
+
+Each named entry has one Energy Planner device with these surfaces:
+
+| Surface | Purpose |
+| --- | --- |
+| Automatic control | Retained operator request for active control. |
+| Climate control / EV control / Enphase control | Select the areas to plan for and control. Turning an area off restores its owned state. |
+| Armed | Effective command-authority gate. |
+| Mode | Stable `review`, `recovery`, or `active` state. |
+| Current state / Next actions | Combined device state, next decisions, and supporting attributes. Disabled control areas are omitted. |
+| Plan calendar | Read-only upcoming actions and complete EV charging windows, in the Home Assistant timezone. |
+| Decision summary / Plan health | Accepted and rejected decision evidence; `healthy`, `degraded`, or `unsafe` plan health. |
+| Current load forecast / Load forecast coverage score | Expected household load in kW and latest evaluated model coverage with active-model details. |
+| Planning duration | Refresh duration in milliseconds and phase evidence. |
+| Explain / Restore safe state | On-demand AI explanation and restoration. |
+
+**Advanced: Replan now**, **Advanced: Run safety check**, **Advanced: Arm safety gate**, **Advanced: Disarm safety gate**, and **Advanced: Resume control** are disabled by default in the entity registry. Enable an advanced button if you want it visible, or use its corresponding Home Assistant action.
+
+Entity IDs depend on the entry name and registry history. Select your actual entities rather than copying IDs from the older wiki. Diagnostic attributes and generated summaries are support evidence, not a stable automation API.
+
+### Plan calendar example
+
+<img src="images/plan-calendar.png" alt="Home Assistant Plan calendar in list view showing a Climate: Release climate control event" width="560">
+
+*This example shows a climate release action in calendar list view. Your events depend on enabled control areas and the current plan. EV charging windows appear when charging slots are allocated.*
+
+## Input selection rules
+
+- Household load must be measured gross consumption in W/kW/MW, with Recorder history. An energy total, forecast, PV generation sensor, or signed net-grid sensor is unsuitable.
+- For Solcast, use **Forecast Today** and optionally **Forecast Tomorrow** as the separate second PV input. **Peak Forecast Today** does not provide the required detailed series.
+- EV planning requires **EV SOC sensor**, **EV charging state entity**, and **Vehicle target SOC entity**. Use a live percentage target; there is no fallback target-SOC option.
+- For Bureau of Meteorology climate forecasts, select the **Hourly** weather entity.
+- Configure both **Scheduler Change Helper** and **Climate Scheduler Guard Timer**, or leave both empty.
+- AI accepts an `ai_task` entity. Leave it empty if explanations are not required.
+
+## Reconfiguration and multiple EVs
+
+Use **Configure** for normal mapping and policy changes. The entry menu's **Reconfigure** flow specifically repairs a missing vehicle target-SOC mapping in older configurations.
+
+Create one named planner per EV. Each has isolated entities, history, arming, and audit data; active EVs share household grid-capacity accounting. The same charger, thermostat, climate automation, or Enphase actuator cannot be controlled by multiple entries. Include `config_entry_id` in actions when multiple planners are loaded.
 
 ## Related pages
 
-- [Installation](Installation)
 - [Energy Planning](Energy-Planning)
 - [EV Charging](EV-Charging)
 - [Climate and Presence](Climate-and-Presence)

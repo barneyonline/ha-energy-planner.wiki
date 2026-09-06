@@ -1,87 +1,64 @@
 <img src="images/banners/enphase-and-ai.svg" alt="Enphase and AI banner" width="100%">
 
-Use this page to configure Enphase system profile planning and optional local AI Task advice.
-
-## Contents
-
-- [Enphase setup](#enphase-setup)
-- [Profile mapping](#profile-mapping)
-- [Enphase plan entities](#enphase-plan-entities)
-- [AI setup](#ai-setup)
-- [AI behavior and limits](#ai-behavior-and-limits)
-- [Related pages](#related-pages)
+Use **Configure → Enphase** for profile control and **Configure → Safety and troubleshooting** for optional on-demand AI explanations.
 
 ## Enphase setup
 
-1. Open the Energy Planner integration page.
-2. Choose **Enphase**.
-3. Select the Enphase profile select entity.
-4. Configure the profile names for each scenario.
-5. Press **Replan**.
+1. Select **Enphase Profile**, a `select` or `input_select` entity exposing the system profile.
+2. Set the exact profile option names available from your source integration.
+3. Review **Enphase profile minimum hold** and **Minimum Enphase savings**.
+4. Enable **Enphase control**, leave **Automatic control** off, and review the proposed actions and safety check.
 
-Energy Planner expects a selectable entity for the current Enphase system profile. The recommended source is [barneyonline/ha-enphase-energy](https://github.com/barneyonline/ha-enphase-energy), or an equivalent integration exposing the system profile as a select entity.
-
-## Profile mapping
-
-Energy Planner uses explicit scenario names instead of hard-coded profile behavior.
-
-| Scenario | Typical profile | Meaning |
+| Setting | Default profile name | Planning purpose |
 | --- | --- | --- |
-| Restore Profile | AI Optimisation | Restore when planner ownership ends or arbitrage is no longer justified. |
-| Consume Battery Profile | Self-Consumption | Use when the planner wants the battery to serve local load or export. |
-| Charge Battery Profile | Full Backup | Use when the planner wants to charge or preserve battery energy. |
+| Enphase Restore Profile | AI Optimisation | Normal profile used when profile planning calls for restoration. |
+| Enphase Consume Battery Profile | Self-Consumption | Allow the battery to serve local demand or export where the source integration supports it. |
+| Enphase Charge Battery Profile | Full Backup | Charge or preserve battery energy according to the source profile's behavior. |
 
-The Enphase reconfigure flow includes a dedicated **Enphase Profiles** step for changing these mappings.
+The defaults must match real options on the mapped entity. Profile decisions consider battery reserve, usable capacity, round-trip efficiency, power limits, solar value, tariff value, minimum savings, and hold time. Energy Planner selects profiles; it does not directly command battery charge/discharge power.
 
-## Enphase plan entities
+## Profile ownership and restoration
 
-The Enphase device exposes:
+Before changing a profile, Energy Planner durably records the original profile. Repeated acquisitions preserve that original baseline. Cancellation, timeout, or uncertain acceptance retains restoration evidence until feedback confirms a safe result.
 
-- **Enphase plan**
-- **Enphase current state**
-- **Enphase next state**
+Safe-state restoration uses the captured original profile for planner-owned state; the configured Restore Profile is also a planning scenario mapping. An entity still loading at startup does not create a restore-failure alert when there is no recorded Enphase ownership. A genuine owned-profile restoration failure remains actionable.
 
-The plan attributes include:
-
-- current profile
-- next planned profile
-- 24-hour timeline
-- planned profile actions
-- estimated battery charge/discharge in kWh where available
-- issue list
+Use **Current state**, **Next actions**, **Decision summary**, and the **Plan** calendar for profile state, timing, reasons, and battery/energy evidence. The separate Enphase plan/current/next sensors are retired.
 
 ## AI setup
 
-AI is optional. Energy Planner supports AI Task entities, not conversation agents.
+AI is optional. It uses Home Assistant **AI Task** entities and the `ai_task.generate_data` action; conversation-only agents cannot be selected.
 
-1. Install and configure an AI Task provider.
-2. Open the Energy Planner integration page.
-3. Choose **AI**.
-4. Select the AI Task entity.
-5. Turn on **AI enabled** only when you want advisory calls.
+1. Configure an AI Task provider in Home Assistant.
+2. Open **Configure → Safety and troubleshooting**.
+3. Select **AI task provider**, or leave it empty to use deterministic planning alone.
+4. Review **AI troubleshooting timeout**; the default is **20 seconds**.
+5. Press **Explain** on the planner device when you want a plan explanation or troubleshooting advice.
 
-One possible provider is [jekalmin/extended_openai_conversation](https://github.com/jekalmin/extended_openai_conversation), when configured to expose an AI Task entity.
+A newly created AI Task with state `unknown` is usable immediately in v1.0.0. No manual initialization call is needed. A missing or explicitly `unavailable` provider, or missing `ai_task.generate_data` action, makes Explain unavailable.
 
-## AI behavior and limits
+## Explain behavior and limits
 
-AI is advisory only:
+Explain is **on demand**. Automatic background advice and the old AI enabled switch are removed. Each press produces a Home Assistant notification, including pending, not-ready, rate-limited, accepted, rejected, or failed outcomes. Calls are rate-limited, with a **five-minute minimum interval**.
 
-- It cannot call services.
-- It cannot bypass hard constraints.
-- Unsupported response fields are rejected.
-- Advice is rate-limited.
-- Raw prompts and raw model output are not stored in diagnostics.
-- Rejected advice includes a rejection reason and detail where available.
+Accepted advice either says no action is needed or gives a complete user action tied to current planner evidence: affected entity or setting, problem, exact next step, expected benefit, and verification. Unsupported fields, malformed values, and incomplete recommendations are rejected. Provider errors do not trigger duplicate requests, and response parsing is bounded.
 
-The AI device exposes:
+AI cannot call services or bypass constraints. Missing or rejected advice does not stop deterministic planning. A lack of a worthwhile climate preconditioning window alone is not treated as faulty Climate settings.
 
-- latest advice status
-- rejection reason
-- rejected detail
-- reasoning summary
-- accepted bounded suggestions
+<details>
+<summary>Example: an Explain result notification</summary>
 
-If AI advice is missing or rejected, the deterministic planner still runs.
+<img src="images/explain-result.png" alt="Energy Planner explanation notification returning No action needed with a provider-generated description of the current plan" width="487">
+
+*Example of the notification format and a No action needed response. The provider's explanation is advisory; use current Plan health, device feedback, and the safety-check result to assess readiness. This captured response is not general guidance for missing household-load data.*
+
+</details>
+
+## Privacy
+
+The deterministic planner runs locally. Your selected AI Task provider may run locally or in a cloud service; selected planning context goes to that provider when Explain is requested, subject to its privacy, availability, and cost policies.
+
+Energy Planner excludes raw prompts and raw model output from diagnostics and retained advice evidence. The provider may log requests independently, so review its configuration before using Explain.
 
 ## Related pages
 

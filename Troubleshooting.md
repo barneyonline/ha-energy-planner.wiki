@@ -1,168 +1,116 @@
 <img src="images/banners/troubleshooting.svg" alt="Troubleshooting banner" width="100%">
 
-Use this page to diagnose setup, confidence, preflight, dry-run, HAEO, EV, climate, Enphase, AI, and diagnostics issues.
+Start with **Current state**, **Next actions**, **Plan health**, **Load forecast coverage score**, and `ha_energy_planner.run_preflight`. Entity IDs depend on the planner name and registry history; use your actual entities.
 
-## Contents
+## Old wiki controls or devices are missing
 
-- [Integration cannot be installed through HACS](#integration-cannot-be-installed-through-hacs)
-- [Dry-run comparison says No Dry Run](#dry-run-comparison-says-no-dry-run)
-- [Confidence is 70%](#confidence-is-70)
-- [Preflight reports unavailable EV buttons](#preflight-reports-unavailable-ev-buttons)
-- [Production gate is not ready](#production-gate-is-not-ready)
-- [HAEO fallback or HAEO service called issue](#haeo-fallback-or-haeo-service-called-issue)
-- [PV forecast sensor choice](#pv-forecast-sensor-choice)
-- [Weather forecast choice](#weather-forecast-choice)
-- [AI advice missing or rejected](#ai-advice-missing-or-rejected)
-- [Diagnostics and issue reporting](#diagnostics-and-issue-reporting)
-- [Privacy](#privacy)
-- [Related pages](#related-pages)
+Current releases use one named entry/device and a central **Configure** page. Separate planning-area devices, Enabled/Dry run/AI enabled switches, Dry-run comparison, Production readiness, and per-area plan sensors are retired.
 
-## Integration cannot be installed through HACS
+Use **Automatic control**, individual device-control switches, **Armed**, **Mode**, and the **Plan** calendar. Advanced buttons are disabled by default; enable them in the entity registry or use their actions. See [Upgrading and Changes](Upgrading-and-Changes).
 
-Energy Planner is a HACS custom repository.
+## Installation or upgrade fails
 
-Confirm:
+For HACS, confirm the custom repository is `https://github.com/barneyonline/ha-energy-planner`, category **Integration**, and install a release tag. Home Assistant must be at least **2026.6.0** and restarted after installation.
 
-- repository URL is `https://github.com/barneyonline/ha-energy-planner`
-- category is **Integration**
-- the latest release has a valid HACS-compatible version tag
-- Home Assistant was restarted after download
+If an older EV entry cannot migrate because target SOC is missing, use the entry menu → **Reconfigure → Vehicle target SOC** to repair the existing entry. Do not delete it or remove stored recovery state. Use **Configure** for normal input changes.
 
-If HACS says a commit version cannot be used, install the latest release tag rather than an arbitrary commit.
+## Load model stays in learning
 
-## Dry-run comparison says No Dry Run
+Check that **Household load sensor** is:
 
-Dry-run comparison is created only when the planner actually runs in dry-run mode.
+- Gross measured household consumption in **W, kW, or MW**.
+- Included in Recorder with sufficient retained history.
+- Not a forecast, cumulative energy total, PV sensor, or signed net-grid flow.
+- Providing valid, reasonably continuous numeric samples with correct historical units.
 
-Check:
+At least **three qualifying local days** are required, with **80% valid cleaned 15-minute buckets** per qualifying day, adequate clock-bucket observations, holdout validation, and **90% conservative-bound coverage**. Three calendar days alone may not be enough.
 
-- `switch.system_enabled` is on
-- `switch.system_dry_run` is on
-- press `button.system_replan`
-- wait a few seconds for the coordinator refresh
-- check `sensor.system_plan_status` mode is `DRY_RUN`
+Inspect the coverage sensor's latest-attempt and active-model details. Training runs in the background; an entity still loading at startup is retried when it appears. Do not repeatedly change mappings to force readiness. See [Energy Planning](Energy-Planning#built-in-household-load-forecast).
 
-If **Enabled** is off, the plan mode is `DISABLED`, and no dry-run comparison is recorded.
+## Forecast quality or coverage is poor
 
-## Confidence is 70%
+Current versions show categorical data-quality evidence and corrective steps rather than the old standalone Confidence breakdown sensor. Check actual timestamps, units, forecast age, internal gaps, and horizon coverage.
 
-70% usually means Energy Planner found current point values but not forecast series data for at least one required forecast source.
+For Solcast, choose **Forecast Today** and optionally **Forecast Tomorrow** in the second PV field. Peak Forecast Today and current-point-only sensors do not provide a safe full forecast. A combined Today/Tomorrow template is unnecessary when the second input is mapped.
 
-The **System Confidence breakdown** sensor now explains:
+The default horizon is 12 hours: at least 12 continuous hours is healthy coverage, 8–under 12 degraded, and under 8 unsafe. The built-in load forecast replaces external load forecasts. HAEO/HAFO configuration and `haeo.optimize` are no longer part of Energy Planner.
 
-- the formula used
-- the limiting factor
-- source confidence entries
-- why each source received its score
-- improvement actions
+For weather, use an hourly entity where available. Evidence distinguishes the hourly service response from cached, legacy, or point fallbacks.
 
-To improve confidence:
+## Household-load sensor is briefly unavailable
 
-- Replace point-value sensors with forecast-capable entities.
-- For Solcast, use **Forecast Today** rather than **Peak Forecast Today**.
-- For weather, use the hourly weather entity where available.
-- Add confidence metadata to template sensors if the source is reliable.
-- Fix stale, unavailable, or non-numeric inputs.
+The default **10-minute** outage grace can use a current, quality-approved model for a known `unknown`/`unavailable` transition. A missing entity or non-numeric evidence does not qualify. Repeated unavailable states or restarts do not renew the same outage window. Fix the source if the grace expires; see [outage behavior](Energy-Planning#brief-household-load-outages).
 
-## Preflight reports unavailable EV buttons
+## Automatic control is on but Armed is off
 
-Stateless `button` and `input_button` entities can show `unknown` and still be valid. Energy Planner accepts `unknown` for buttons and only blocks if they are missing or `unavailable`.
+Automatic control records intent; Armed reports effective command authority. Inspect:
 
-If preflight still reports EV controls unavailable:
+- **Mode** for `recovery` versus `review`.
+- Current preflight failures and shared input/model health.
+- The selected device controls and their mappings/feedback.
+- Active pauses or manual overrides.
+- Missing healthy review cycles or configuration/model changes that invalidated reviewed evidence.
+- Storage failures or unresolved device restoration.
 
-- update to the latest Energy Planner release
-- restart Home Assistant
-- verify the entity IDs in the EV reconfigure flow
-- confirm the buttons exist in Developer Tools -> States
+Recovery after restart can retain the request and re-arm after healthy checks. A temporary scoped pause need not block unaffected areas. Do not enable Bypass safety gates just to hide the reported problem.
 
-## Production gate is not ready
+## No planned actions or calendar events
 
-Common reasons:
+Enable the relevant **Climate control**, **EV control**, or **Enphase control** switch to include that area in review plans. Disabled areas are omitted from Current state, Next actions, and the calendar.
 
-- fewer than three healthy dry-run cycles
-- EV, climate, or Enphase control toggles are off
-- production control has not been armed
-- a pause is active
-- configured entities or services are missing
+Then check whether any action is worthwhile and feasible. The EV may already meet its live target, price limits may exclude charging, or climate may have no thermally useful low-price window. **Decision summary** contains accepted/rejected evidence; absence of an action is not automatically a fault. Use `ha_energy_planner.replan` for an immediate refresh after fixing inputs.
 
-This is expected until you intentionally complete the dry-run review.
+## EV will not start, stop, or meet its target
 
-## HAEO fallback or HAEO service called issue
+Verify SOC, charging feedback, and the required live **Vehicle target SOC entity**. There is no fallback target option. Check ready-by, charging power, earliest start, price cap, connection feedback, household capacity, and active recovery reservations.
 
-Energy Planner calls HAEO through `haeo.optimize` when available.
+`button` and `input_button` entities can validly show `unknown`; missing or `unavailable` controls remain blocked. A pressed stop button or accepted service call alone does not prove charging stopped. `SUSPENDED_EV`/`SUSPENDED_EVSE` mean connected without active power delivery.
 
-If HAEO fails:
+Keep-on requires a persistent switch/input boolean and a vehicle that enforces its own target. A daylight plan falls back to ready-by scheduling when daylight lacks safe coverage or capacity.
 
-- confirm HAEO is installed and set up
-- confirm `haeo.optimize` exists in Developer Tools -> Actions
-- run preflight
-- check the support bundle for HAEO baseline and flexible-load status
+With Automatic control armed and EV control on, plug-in auto-start is stopped immediately and unconfirmed stops retry every 30 seconds. This is intentional; planner-issued starts are tracked separately. Other safety recovery paths have their own retry limits. See [EV Charging](EV-Charging).
 
-`haeo_service_called` can appear as evidence that HAEO was invoked. It is not automatically a production blocker unless the HAEO status or plan health is unsafe.
+## Climate takeover or restoration is blocked
 
-## PV forecast sensor choice
+Check the main thermostat's current mode and restorable target, comfort helpers, presence, and manual overrides. If zone synchronization is on, each configured zone thermostat also needs a restorable target.
 
-For [BJReplay/ha-solcast-solar](https://github.com/BJReplay/ha-solcast-solar):
+Configure both **Scheduler Change Helper** and **Climate Scheduler Guard Timer**, or leave both empty. Unavailable mapped guard state blocks actuator commands. Synchronization always applies and confirms the main target first; the old zone-only preconditioning behavior is removed.
 
-- use **Forecast Today**
-- do not use **Peak Forecast Today**
+Unexpected user target/mode changes supersede planner ownership and must be preserved. Inspect unresolved rollback evidence rather than repeatedly forcing takeover. A climate-specific rollback-target fault does not inherently block independent EV control.
 
-Energy Planner needs detailed forecast points such as `detailedForecast` and `pv_estimate`, not only the peak daily value.
+## Enphase profile is unavailable during startup
 
-If you need a full rolling 24-hour horizon, create a template sensor that combines Today and Tomorrow forecast data.
+A still-loading profile entity does not require restoration when Energy Planner owns no profile. If ownership exists, verify the source integration, mapped options, and actual device profile; unresolved restoration remains actionable. The captured original profile must be preserved until restoration is confirmed.
 
-## Weather forecast choice
+## Explain is unavailable, missing, or rejected
 
-For [bremor/bureau_of_meteorology](https://github.com/bremor/bureau_of_meteorology), choose the **Hourly** weather entity. Climate planning uses near-term outdoor temperature points, so daily weather is usually less useful.
+Configure an **AI task provider** under **Safety and troubleshooting** and verify `ai_task.generate_data` exists. Conversation-only agents are unsupported. In v1.0.0, a new AI Task in `unknown` state can be used immediately; missing or `unavailable` providers remain blocked.
 
-## AI advice missing or rejected
+Press **Explain** to request advice. It does not run automatically. Each press reports its outcome in a notification, including pending, rate-limited, rejected, or failed results. Calls have a five-minute minimum interval and configurable timeout. Advice must be a complete, evidence-based user action or a no-action-needed response. Rejection never prevents deterministic planning.
 
-Energy Planner supports AI Task entities only.
+## Storage or device command failed
 
-Check:
+Check Home Assistant disk space, storage permissions, the mapped device action, and feedback. Device dispatch times out after 30 seconds, possibly after acceptance. Failed storage writes block new acquisitions and remain pending; uncertain commands retain ownership and EV capacity reservations.
 
-- an AI Task provider is installed
-- the AI reconfigure flow has an AI Task entity selected
-- **AI enabled** is on
-- the entity can return JSON-compatible data
-- the AI device shows a rejection reason and rejected detail
-
-AI advice is advisory only. Rejected or missing AI advice does not stop deterministic planning.
+Turn off the affected control, run `ha_energy_planner.restore_safe_state`, and verify physical state. Restoration remains available with storage errors, but a subsequent save failure still needs resolution. Do not delete `.storage` to clear an ownership or reservation warning.
 
 ## Diagnostics and issue reporting
 
-Before opening an issue:
+1. Record Home Assistant and Energy Planner versions and the affected named entry.
+2. Inspect current state and plan evidence; request a replan if needed.
+3. Run `ha_energy_planner.run_preflight`.
+4. Download integration diagnostics or call `ha_energy_planner.export_support_bundle`.
+5. Include relevant log excerpts and reproduction steps in an [issue](https://github.com/barneyonline/ha-energy-planner/issues).
 
-1. Update to the latest release.
-2. Restart Home Assistant.
-3. Run **Replan**.
-4. Run **Run preflight**.
-5. Export a support bundle.
-6. Download diagnostics.
+With multiple entries, include the intended `config_entry_id` in every action. Exports and preflight return data that scripts can capture with `response_variable`; see [action examples](Safety-and-Production#home-assistant-actions).
 
-Report issues at <https://github.com/barneyonline/ha-energy-planner/issues>.
+Diagnostics and recorder-facing attributes are bounded, so detailed evidence may be compacted. Routine successful recovery is quiet; repeated actionable alerts are deduplicated. Turning fallback notifications off does not turn safety checks off.
 
-Include:
-
-- Home Assistant version
-- Energy Planner version
-- which planning area is affected
-- support bundle or diagnostics where relevant
-- relevant Home Assistant log excerpts
-
-## Privacy
-
-Do not post:
-
-- Home Assistant long-lived access tokens
-- addresses or precise location
-- raw AI prompts or model output
-- vehicle identifiers
-- household schedule details
-- unredacted diagnostics containing private entity names
+Do not post access tokens, raw AI prompts/output, precise locations, vehicle identifiers, or private household schedules. Review redacted exports before sharing; the configured AI provider may retain its own request logs.
 
 ## Related pages
 
 - [Installation](Installation)
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Setup and Configuration](Hub-and-Input-Setup)
 - [Safety and Production](Safety-and-Production)
+- [Upgrading and Changes](Upgrading-and-Changes)

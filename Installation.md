@@ -1,127 +1,75 @@
 <img src="images/banners/installation.svg" alt="Installation banner" width="100%">
 
-Use this page for first install, updates, initial Planner Hub setup, HACS custom repository installation, manual copy installation, and removal.
-
-## Contents
-
-- [Quick start](#quick-start)
-- [Requirements and compatibility](#requirements-and-compatibility)
-- [Installation](#installation)
-- [Initial setup](#initial-setup)
-- [Updating](#updating)
-- [Removing the integration](#removing-the-integration)
-- [Related pages](#related-pages)
-
-## Quick start
-
-1. Add `https://github.com/barneyonline/ha-energy-planner` to HACS as a custom **Integration** repository, or copy `custom_components/ha_energy_planner` manually.
-2. Restart Home Assistant.
-3. Go to Settings -> Devices and services -> Add integration.
-4. Search for **Energy Planner**.
-5. Click **Submit** to create the Planner Hub.
-6. Open the Energy Planner integration page.
-7. Add Energy, Climate, Presence, Enphase, AI, and EV inputs from the buttons on the integration page.
-8. Keep **Dry run** enabled while validating behavior.
+Use this page for installation, initial setup, updates, and removal. For migration from the older wiki's setup, see [Upgrading and Changes](Upgrading-and-Changes).
 
 ## Requirements and compatibility
 
-- Home Assistant `2026.6.0` or newer.
-- Python `3.14+` in the development/test environment.
-- Integration domain: `ha_energy_planner`.
-- Integration display name: **Energy Planner**.
-- Integration type: `hub`.
-- IoT class: `local_polling`.
-- Current release line: `0.1.x`.
+| Item | Supported configuration |
+| --- | --- |
+| Home Assistant minimum | `2026.6.0` |
+| Pinned validation baseline | `2026.9.0`; CI also covers `2026.8.2`, the minimum, and floating stable |
+| Current documented release | `1.0.0` |
+| Integration domain | `ha_energy_planner` |
+| Integration type / IoT class | `service` / `calculated` |
+| Multiple entries | Supported; use a unique planner name for each EV |
 
-Energy Planner does not authenticate directly with vendor cloud APIs. It reads existing Home Assistant entities and calls configured Home Assistant services. Vendor-specific behavior depends on the integrations already installed in your Home Assistant instance.
+Energy Planner reads existing Home Assistant entities and calls Home Assistant actions. Install and configure the integrations that provide your tariff forecasts, PV forecast, household consumption, battery SOC, and device controls first. Recorder must retain history for the measured household-load sensor. See [Energy Planning](Energy-Planning) for source requirements.
 
-## Installation
+## Install through HACS
 
-### Recommended: HACS custom repository
+Energy Planner uses a HACS custom repository:
 
-Energy Planner is not currently in the default HACS catalog. Add it manually:
+1. Open **HACS**, then the three-dot menu → **Custom repositories**.
+2. Enter `https://github.com/barneyonline/ha-energy-planner`.
+3. Select category **Integration** and add the repository.
+4. Find **Energy Planner** and download the latest release.
+5. Restart Home Assistant.
+6. Open **Settings → Devices & services → Add integration → Energy Planner**.
 
-1. Open Home Assistant.
-2. Go to **HACS -> Integrations**.
-3. Open the three-dot menu.
-4. Select **Custom repositories**.
-5. Enter:
+## Manual installation
 
-```text
-https://github.com/barneyonline/ha-energy-planner
-```
-
-6. Select category **Integration**.
-7. Click **Add**.
-8. Search HACS for **Energy Planner**.
-9. Download the latest release.
-10. Restart Home Assistant.
-11. Add the integration from **Settings -> Devices and services -> Add integration**.
-
-### Alternative: Manual copy
-
-1. Download or clone the repository.
-2. Copy `custom_components/ha_energy_planner` into your Home Assistant `custom_components` directory.
-
-```text
-<homeassistant_config_dir>/
-  custom_components/
-    ha_energy_planner/
-      __init__.py
-      manifest.json
-      ...
-```
-
+1. Download the release or repository.
+2. Copy `custom_components/ha_energy_planner` into your Home Assistant configuration's `custom_components` directory.
 3. Restart Home Assistant.
-4. Go to Settings -> Devices and services -> Add integration -> **Energy Planner**.
-5. Click **Submit** to create the Planner Hub.
+4. Add **Energy Planner** from **Settings → Devices & services**.
+
+The resulting directory is `<config>/custom_components/ha_energy_planner/`, containing `manifest.json`, `__init__.py`, and the other integration files.
 
 ## Initial setup
 
-The initial setup flow intentionally does not require entity inputs.
+The first dialog asks only for **Planner name**. Choose a unique name, such as **Family EV**, and submit. Then open the entry's **Configure** page to map inputs and policy in six collapsible sections.
 
-The setup dialog should say:
+All entities belong to one Energy Planner device per entry. There are no separate Energy, Presence, or EV subentry buttons in the current interface.
 
-```text
-Click Submit to create the Planner Hub. Add energy, climate, EV, and Enphase inputs from the integration page after setup.
-```
-
-After the hub exists, add inputs from the integration page:
-
-| Button | Purpose |
-| --- | --- |
-| Add hub | Create or manage the Planner Hub entry. |
-| Energy | Tariffs, PV forecast, baseline load forecast, battery SOC. |
-| Climate | Climate entity, weather, HVAC power, automations, comfort targets. |
-| Presence | Person entities used for occupancy-aware planning. |
-| Enphase | System profile select entity and scenario profile names. |
-| AI | Optional local AI Task advisory entity. |
-| EV | EV SOC, connected state, ready-by and target helpers, start/stop controls. |
+Enable the device-control switches for the areas you want to evaluate, keep **Automatic control** off, and follow [Setup and Configuration](Hub-and-Input-Setup). Planning and model learning can then be reviewed before device control is armed.
 
 ## Updating
 
-When installed through HACS:
+1. Back up Home Assistant, including integration storage, config entries, and entity/device registries. Record the installed integration version.
+2. Read the [release notes](https://github.com/barneyonline/ha-energy-planner/releases) and [upgrade guide](Upgrading-and-Changes).
+3. Update in HACS, or replace the integration directory for a manual installation.
+4. Restart Home Assistant.
+5. Confirm mappings, entity IDs, control intent, and device feedback. Review **Current state**, **Next actions**, and the safety-check result.
 
-1. Open HACS.
-2. Update Energy Planner.
-3. Restart Home Assistant.
-4. Open the Energy Planner integration page.
-5. Review release notes for new setup fields, entities, or safety behavior.
+Previously active entries can retain Automatic control intent across restart, while recovery may keep Armed off. Configuration or model-contract changes can require fresh review evidence.
 
-For manual installs, replace the `custom_components/ha_energy_planner` directory and restart Home Assistant.
+If an old EV configuration cannot migrate because its target SOC is missing, use the entry menu → **Reconfigure** to repair **Vehicle target SOC**. Do not delete the entry or edit `.storage` to bypass migration.
+
+A file-only downgrade is not a supported rollback. Restore the complete matching pre-upgrade backup and integration version with control disabled, then verify devices.
 
 ## Removing the integration
 
-1. Go to Settings -> Devices and services -> Integrations.
-2. Locate **Energy Planner**.
-3. Delete the integration entry.
-4. If installed through HACS, remove the downloaded integration from HACS.
-5. Restart Home Assistant if HACS asks you to.
+1. Turn off **Automatic control** and the individual device-control switches.
+2. Run **Restore safe state** and verify EV, Enphase, thermostat, zones, and automation feedback.
+3. Delete the entry from **Settings → Devices & services → Energy Planner**.
+4. Remove the integration through HACS, or delete its integration directory for a manual install.
+5. Restart Home Assistant if the integration files were removed.
 
-Removing Energy Planner does not remove the source integrations or helper entities you mapped into Energy Planner.
+Entry deletion removes its model and audit storage only when ownership and reservations are resolved. Uncertain recovery evidence is retained with a log message. Other entries, source integrations, mapped helpers, and the shared legacy import archive are not deleted. See [retained data](Upgrading-and-Changes#storage-and-rollback) before removing leftover storage.
 
 ## Related pages
 
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Setup and Configuration](Hub-and-Input-Setup)
 - [Safety and Production](Safety-and-Production)
+- [Upgrading and Changes](Upgrading-and-Changes)
 - [Troubleshooting](Troubleshooting)

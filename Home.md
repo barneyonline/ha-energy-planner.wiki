@@ -1,107 +1,65 @@
 <img src="images/banners/home.svg" alt="Energy Planner Home Assistant banner" width="100%">
 
-Use this wiki to install Energy Planner, map Home Assistant entities into planning areas, run safe dry-run plans, understand confidence and preflight results, and prepare for controlled production use.
+Energy Planner coordinates tariffs, solar, household load, battery reserves, EV charging, climate comfort, and Enphase profiles through existing Home Assistant entities and actions.
 
-> [!IMPORTANT]
-> Energy Planner is in active development and is not ready for production use. Do not rely on it for real device control, billing decisions, or unattended energy automation yet.
->
-> Keep **Dry run** enabled while validating the plan against your household, tariff, solar, battery, EV, and climate behavior.
+This wiki covers **v1.0.0**, released on **5 September 2026**, and the current setup and operating model. Upgrading from an older version? Start with [Upgrading and Changes](Upgrading-and-Changes).
 
 ## Common tasks
 
 | Task | Start here |
 | --- | --- |
-| Install through HACS custom repository or manual copy | [Installation](Installation) |
-| Create the Planner Hub and add planning-area inputs | [Hub and Input Setup](Hub-and-Input-Setup) |
-| Configure tariffs, PV forecast, load forecast, weather, battery SOC, and HAEO | [Energy Planning](Energy-Planning) |
-| Configure EV SOC, connected state, ready-by time, target SOC, and start/stop controls | [EV Charging](EV-Charging) |
-| Configure climate, comfort targets, HVAC power, automations, manual override, and presence | [Climate and Presence](Climate-and-Presence) |
-| Configure Enphase profiles and optional AI advice | [Enphase and AI](Enphase-and-AI) |
-| Run dry-run comparisons, preflight, production arming, pause/resume, and rollback | [Safety and Production](Safety-and-Production) |
-| Fix missing inputs, 70% confidence, unsafe plans, HAEO fallback, or inactive dry-run comparisons | [Troubleshooting](Troubleshooting) |
-| Run tests or contribute changes | [Development](Development) |
-
-## Release links
-
-- [Latest release](https://github.com/barneyonline/ha-energy-planner/releases)
-- [Repository](https://github.com/barneyonline/ha-energy-planner)
-- [Issues](https://github.com/barneyonline/ha-energy-planner/issues)
-- [Quality scale evidence](https://github.com/barneyonline/ha-energy-planner/blob/main/quality_scale.yaml)
-- [Requirement evidence](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/requirements-audit.md)
+| Install or remove Energy Planner | [Installation](Installation) |
+| Name a planner and configure its inputs | [Setup and Configuration](Hub-and-Input-Setup) |
+| Set up tariffs, solar, built-in load forecasting, battery and grid limits | [Energy Planning](Energy-Planning) |
+| Configure direct EV charging, target SOC, ready-by, and daylight charging | [EV Charging](EV-Charging) |
+| Configure climate, zones, presence, and manual overrides | [Climate and Presence](Climate-and-Presence) |
+| Configure Enphase profiles or on-demand AI explanations | [Enphase and AI](Enphase-and-AI) |
+| Review plans, enable Automatic control, pause, or restore devices | [Safety and Production](Safety-and-Production) |
+| Diagnose learning, unavailable inputs, recovery, or failed commands | [Troubleshooting](Troubleshooting) |
+| Review upgrade requirements and retired interfaces | [Upgrading and Changes](Upgrading-and-Changes) |
+| Contribute or run validation | [Development](Development) |
 
 ## Requirements
 
-- Home Assistant `2026.6.0` or newer.
-- Energy Planner installed as a custom integration under `custom_components/ha_energy_planner`.
-- Existing Home Assistant entities for the inputs you want to plan around.
-- Optional but recommended companion integrations:
-  - [Amber Electric core integration](https://github.com/home-assistant/core/tree/dev/homeassistant/components/amberelectric) or [hass-energy/amber-express](https://github.com/hass-energy/amber-express)
-  - [BJReplay/ha-solcast-solar](https://github.com/BJReplay/ha-solcast-solar)
-  - [hass-energy/hafo](https://github.com/hass-energy/hafo)
-  - [bremor/bureau_of_meteorology](https://github.com/bremor/bureau_of_meteorology)
-  - [hass-energy/haeo](https://github.com/hass-energy/haeo)
-  - [barneyonline/ha-enphase-energy](https://github.com/barneyonline/ha-enphase-energy)
-  - [jonasbkarlsson/ev_smart_charging](https://github.com/jonasbkarlsson/ev_smart_charging)
-  - [kvanbiesen/bmw-cardata-ha](https://github.com/kvanbiesen/bmw-cardata-ha)
-  - [jekalmin/extended_openai_conversation](https://github.com/jekalmin/extended_openai_conversation), only when it exposes an AI Task entity
+- Home Assistant **2026.6.0 or newer**; the pinned release-validation baseline is **2026.9.0**.
+- Import and export tariff forecasts, an external PV forecast, and battery SOC.
+- A measured whole-home consumption sensor in W, kW, or MW, with retained Recorder history for the built-in load model.
+- The device controls and feedback required by the areas you choose to manage.
 
-## Integration model
+Weather, carbon intensity, measured PV power, and AI are optional. Energy Planner needs no separate vendor credentials or third-party Python dependencies. AI providers can be local or remote; selected planner context is sent to the configured provider only when Explain is requested.
 
-Energy Planner creates one Planner Hub. The hub starts without required inputs, then you add planning areas from the integration page:
+## Setup and operating model
 
-- **Energy**: tariff, solar forecast, baseline load forecast, battery SOC.
-- **Climate**: climate entity, HVAC power, weather, automations, comfort target helpers.
-- **Presence**: one or more `person` entities.
-- **Enphase**: current system profile plus scenario profile names.
-- **AI**: optional local AI Task advisory entity.
-- **EV**: EV SOC, connected state, charging state, target SOC, ready-by helper, start/stop controls.
+Create a named planner, then open **Configure**. Each entry has one Energy Planner device containing all its controls and entities. Create one named entry per EV; actuator mappings cannot be shared between entries.
 
-Each planning area appears as a Home Assistant device with relevant diagnostic entities and timelines.
+1. Map energy and device inputs and review their limits.
+2. Enable **Climate control**, **EV control**, or **Enphase control** for the areas you want to evaluate.
+3. Leave **Automatic control** off while reviewing **Current state**, **Next actions**, **Plan health**, and the **Plan** calendar.
+4. Allow the load model to become usable and collect healthy review plans.
+5. Run the safety check and resolve its blockers.
+6. Turn on **Automatic control** when the plan and device behavior are understood.
 
-## Safe operating path
+**Automatic control** records your request to operate. **Armed** reports actual command authority. **Mode** distinguishes `review`, `recovery`, and `active`. An enabled Automatic control switch alone does not prove that device commands are permitted.
 
-1. Install Energy Planner.
-2. Add the Planner Hub.
-3. Add planning-area inputs.
-4. Leave **Enabled** off and **Dry run** on while configuring.
-5. Turn **Enabled** on only when you want the planner to create dry-run plans.
-6. Keep **Dry run** on and press **Replan**.
-7. Review the dry-run comparison, 24-hour device plans, confidence breakdown, AI advice, execution audit, and preflight result.
-8. Run multiple healthy dry-run cycles.
-9. Arm production control only after the dry-run plan matches expectations.
-10. Disable **Dry run** only when ready for real device service calls.
+The Plan calendar and summaries omit areas whose device-control switch is off. Review mode generates plans without acquiring device control; restoration of previously owned devices can still occur.
 
-## Main Home Assistant services
+<img src="images/planner-overview.png" alt="Energy Planner device page showing control switches, Armed as Running, Mode as Active, and current and next device states" width="100%">
 
-- `ha_energy_planner.replan`
-- `ha_energy_planner.run_preflight`
-- `ha_energy_planner.export_diagnostics`
-- `ha_energy_planner.export_support_bundle`
-- `ha_energy_planner.restore_safe_state`
-- `ha_energy_planner.arm_production_control`
-- `ha_energy_planner.disarm_production_control`
-- `ha_energy_planner.pause_control`
-- `ha_energy_planner.resume_control`
-- `ha_energy_planner.set_ev_ready_by`
-- `ha_energy_planner.set_manual_hvac_override`
+*Example of an active installation with Climate and EV control enabled and Enphase control disabled. Screenshots in this wiki show one installation's selected entities, settings, and live state; they are not first-run defaults.*
 
-## Install
+## Home Assistant actions
 
-- [Installation](Installation)
-- [Hub and Input Setup](Hub-and-Input-Setup)
+The integration provides replan, preflight, diagnostic export, safe-state restoration, pause/resume, EV ready-by, manual HVAC override, and advanced arming/disarming actions. See [Safety and Production](Safety-and-Production#home-assistant-actions) for names and examples. Include `config_entry_id` whenever more than one planner is loaded.
 
-## Operate
+Use stable entity states and standard Home Assistant automation building blocks. Energy Planner does not add custom automation triggers or conditions.
 
-- [Energy Planning](Energy-Planning)
-- [EV Charging](EV-Charging)
-- [Climate and Presence](Climate-and-Presence)
-- [Enphase and AI](Enphase-and-AI)
-- [Safety and Production](Safety-and-Production)
+## Project links
 
-## Troubleshoot
+- [Latest release](https://github.com/barneyonline/ha-energy-planner/releases/latest)
+- [Repository and README](https://github.com/barneyonline/ha-energy-planner)
+- [Changelog](https://github.com/barneyonline/ha-energy-planner/blob/main/CHANGELOG.md)
+- [Issues](https://github.com/barneyonline/ha-energy-planner/issues)
+- [Quality-scale evidence](https://github.com/barneyonline/ha-energy-planner/blob/main/quality_scale.yaml)
+- [Requirements audit](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/requirements-audit.md)
 
-- [Troubleshooting](Troubleshooting)
-
-## Technical and development
-
-- [Development](Development)
+The Platinum quality label is the repository's self-assessment. Energy Planner is a custom integration; it is not reviewed, security audited, maintained, or supported by the Home Assistant project.

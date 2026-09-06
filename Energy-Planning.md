@@ -1,99 +1,93 @@
 <img src="images/banners/energy-planning.svg" alt="Energy Planning banner" width="100%">
 
-Use this page to configure tariff, forecast, weather, battery, HAEO, cost, and confidence inputs.
-
-## Contents
-
-- [Setup](#setup)
-- [Input fields](#input-fields)
-- [Forecast confidence](#forecast-confidence)
-- [HAEO optimization](#haeo-optimization)
-- [Estimated daily cost](#estimated-daily-cost)
-- [Recommended source integrations](#recommended-source-integrations)
-- [Related pages](#related-pages)
-
-## Setup
-
-1. Open the Energy Planner integration page.
-2. Choose **Energy**.
-3. Select import and export tariff sensors.
-4. Select PV forecast and baseline load forecast sensors.
-5. Select battery SOC.
-6. Submit the form.
-7. Press **Replan** after setup.
+Use **Configure → Energy, battery, grid, and data** to map forecasts, measured household demand, battery SOC, and safety limits. Current versions use a built-in deterministic planner and Recorder-trained load model. HAEO and HAFO support was removed in 0.9.3.
 
 ## Input fields
 
-| Field | Expected input | Notes |
+| Field | Expected input | Guidance |
 | --- | --- | --- |
-| Amber import price sensor | Price sensor in `$ / kWh`, `AUD/kWh`, `c/kWh`, or compatible attributes | Can include forecast attributes. |
-| Amber export price sensor | Feed-in price sensor in compatible units | Can include forecast attributes. |
-| PV forecast sensor | Power or energy forecast sensor | For Solcast, choose **Forecast Today**, not **Peak Forecast Today**. |
-| Baseline load forecast sensor | Household load forecast in W, kW, or MW | HAFO or template sensors are typical. |
-| Battery SOC sensor | Percentage sensor | Used for reserve and safety constraints. |
+| Amber import price sensor | Current and forecast price sensor in $/kWh, AUD/kWh, c/kWh, or compatible units | Needs timestamped forecast coverage; a current price alone is insufficient for a safe full-horizon plan. |
+| Amber export price sensor | Current and forecast feed-in price sensor | Used to value export and the opportunity cost of consuming solar locally. |
+| PV forecast sensor | External power or energy forecast | For Solcast choose **Forecast Today**, not **Peak Forecast Today**. |
+| Second PV forecast sensor | Optional continuation forecast | For Solcast choose **Forecast Tomorrow**, distinct from the primary sensor, with timezone-aware timestamps. Leave empty if the primary already covers the horizon. |
+| Household load sensor | Measured gross whole-home consumption in W, kW, or MW | Required for built-in training; Recorder must retain its history. |
+| Battery SOC sensor | Percentage sensor | Used with configured battery reserve, capacity, efficiency, and power limits. |
+| Grid carbon intensity forecast sensor | Optional gCO₂/kWh or kgCO₂/kWh sensor | Enables carbon-aware ranking; leave empty if unavailable. |
+| Observed PV power sensor | Optional measured PV power in W/kW/MW | Supports forecast validation and calibration. Must differ from the forecast sensor. |
 
-## Forecast confidence
+Solar forecasts still come from another integration. The built-in load model does not replace the external PV forecast.
 
-The confidence sensor uses this formula:
+<details>
+<summary>Example: tariff, solar, and household-load mappings</summary>
 
-```text
-overall = min(input_health_score, forecast_source_confidence)
-```
+<img src="images/energy-inputs.png" alt="Energy input settings mapping Amber Express import and export prices, Solcast Forecast Today and Tomorrow, and measured household consumption" width="588">
 
-Energy Planner records source-level evidence for required forecast inputs.
+*This installation uses Amber Express, Solcast, and a measured consumption sensor from Enphase Cloud. Select equivalent entities from your own integrations; additional fields continue below the captured area.*
 
-| Source shape | Confidence behavior |
+</details>
+
+## Built-in household-load forecast
+
+Energy Planner trains locally from up to **28 days** of Home Assistant Recorder history. Select a gross consumption sensor, not signed net grid flow, a cumulative kWh total, PV generation, or an external load forecast. The model excludes known EV charging and measured HVAC demand where possible so planned flexible loads are not counted twice.
+
+Readiness requires at least **three qualifying local days**, adequate production-bucket observations, leakage-free holdout validation against persistence, and at least **90% conservative-bound coverage**. Qualifying days need at least **80% valid cleaned 15-minute buckets**. Three calendar days alone do not guarantee readiness: recurring gaps or poor validation can keep the model in learning.
+
+The model accounts for weekday/weekend patterns and daylight-saving changes. Expected load supports cost estimates; conservative load bounds protect grid-import limits. Training runs in the background and publishes only for the current source/configuration.
+
+Review these diagnostic entities:
+
+- **Current load forecast**: expected demand in kW with model and forecast evidence.
+- **Load forecast coverage score**: the latest evaluated training coverage; attributes distinguish the latest attempt from a retained active model.
+- **Plan health** and **Next actions**: source problems, coverage, and corrective steps.
+
+Models aged **24–72 hours** are visibly degraded with reduced load confidence. Learning, stale, and failed models block forecast-dependent control under normal safety settings. Fix the source or history problem and allow training to complete; the default-off safety bypass is not a substitute for a usable model.
+
+## Brief household-load outages
+
+**Household-load outage grace** allows **0–30 minutes**, default **10**. A current, quality-approved model can conservatively bridge a known transition to `unknown` or `unavailable` within that window.
+
+A missing entity or non-numeric evidence does not qualify. Repeated unavailable-state changes, reloads, and restarts do not reset the same continuous outage. Valid numeric recovery is required to start a new grace window.
+
+## Forecast horizon and data quality
+
+The default planning horizon is **12 hours** at **5-minute** intervals. Configure both in **Planning and priorities**. Existing longer horizons are retained on upgrade; verify that the actual forecast series supports them.
+
+Continuous usable coverage is classified as:
+
+| Coverage | Classification |
 | --- | --- |
-| Forecast series with no confidence metadata | Treated as 100% source confidence. |
-| Forecast series with `confidence`, `confidence_percent`, `forecast_confidence`, or `forecast_confidence_percent` | Uses the metadata value. |
-| Current point value only | Treated as 70% because the value must be repeated across the planning horizon. |
-| Invalid or non-numeric value | Treated as unsafe or 0% confidence, depending on the field. |
+| At least 12 hours | Healthy coverage |
+| 8 to under 12 hours | Degraded coverage |
+| Under 8 hours | Unsafe coverage |
 
-To raise confidence:
+Internal gaps, stale timestamps, unavailable values, and invalid numerics remain safety problems. Required point-only inputs no longer count as complete forecasts, and the planner does not silently repeat the final point through a missing horizon. Today/Tomorrow PV stitching uses the second input directly; a combined template sensor is no longer necessary for that purpose.
 
-- Use forecast-capable entities rather than point-in-time sensors.
-- Add confidence metadata to template sensors where appropriate.
-- Fix stale, unavailable, or non-numeric source entities.
-- Prefer forecast sensors with enough points to cover the configured planning horizon.
+Data-quality evidence identifies the weakest source, affected entities, available coverage, and suggested correction. Numeric confidence thresholds remain configurable by source and control area. Optional carbon or weather confidence does not cap unrelated device actions; climate still checks its own weather, tariff, and load confidence.
 
-## HAEO optimization
+Default freshness windows are **30 minutes for prices** and **120 minutes for forecasts**. Adjust only to match the source's actual update behavior and inspect coverage as well as age.
 
-Energy Planner can call HAEO through the response-capable service:
+## Battery, grid, and priorities
 
-```yaml
-service: haeo.optimize
-```
+Set your actual minimum battery SOC, usable capacity, round-trip efficiency, charge/discharge power, and grid import/export limits. Defaults are estimates, not detected hardware ratings.
 
-The planner uses HAEO in two phases:
+The planner compares marginal value across solar self-consumption, export, battery storage, EV charging, and climate shifts. Conservative PV lower bounds and load upper bounds constrain flexible demand. The six priority objectives are configurable, but their order cannot override hard constraints.
 
-1. **Baseline solve** for grid and battery context.
-2. **Flexible-load solve** after projecting EV and HVAC demand.
+Enphase actuation selects verified profiles; it does not directly set battery charge/discharge power. Multiple EV entries reserve household capacity together and retain uncertain reservations until a stop or restoration is confirmed.
 
-If HAEO fails or returns unhealthy data, Energy Planner records fallback status and keeps deterministic constraints in place.
+## Cost and plan evidence
 
-## Estimated daily cost
+**Decision summary** attributes expose `estimated_cost` and `estimated_cost_horizon_hours`. The estimate uses expected household load, PV, tariffs, battery context, and projected EV/HVAC demand, with Home Assistant's currency and the actual priced horizon. It is a planning estimate rather than a billing total.
 
-The estimated daily cost sensor combines:
+Use **Next actions** and **Plan** calendar events to inspect timing, desired state, constraints, priority, and energy-budget evidence. The older Estimated daily cost, Confidence breakdown, and per-area plan sensors are retired.
 
-- import tariff
-- export tariff
-- baseline household load
-- PV forecast
-- projected EV charging load
-- projected HVAC preconditioning/suppression load where relevant
+## Source integrations
 
-The value is a planning estimate. It is not a billing-grade total and should not be used as a settlement number.
-
-## Recommended source integrations
-
-- Amber prices: [Home Assistant Amber Electric](https://github.com/home-assistant/core/tree/dev/homeassistant/components/amberelectric) or [hass-energy/amber-express](https://github.com/hass-energy/amber-express)
-- PV forecast: [BJReplay/ha-solcast-solar](https://github.com/BJReplay/ha-solcast-solar), [hass-energy/hafo](https://github.com/hass-energy/hafo), or equivalent
-- Baseline load: [hass-energy/hafo](https://github.com/hass-energy/hafo) or equivalent
-- Weather: [bremor/bureau_of_meteorology](https://github.com/bremor/bureau_of_meteorology) or equivalent
-- HAEO: [hass-energy/haeo](https://github.com/hass-energy/haeo)
+Typical sources include the Home Assistant Amber Electric integration or Amber Express for tariffs, Solcast for PV forecasts, and a meter or energy integration exposing gross household power and battery SOC. Bureau of Meteorology's **Hourly** weather entity can supply climate context. Select by the actual entity data and units, even when using a different provider.
 
 ## Related pages
 
-- [Hub and Input Setup](Hub-and-Input-Setup)
+- [Setup and Configuration](Hub-and-Input-Setup)
+- [EV Charging](EV-Charging)
+- [Climate and Presence](Climate-and-Presence)
 - [Safety and Production](Safety-and-Production)
 - [Troubleshooting](Troubleshooting)

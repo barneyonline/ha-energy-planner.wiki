@@ -1,10 +1,10 @@
 <img src="images/banners/development.svg" alt="Development banner" width="100%">
 
-Use this page as a contributor map for the v1.0 integration. Run the commands below from the [integration repository](https://github.com/barneyonline/ha-energy-planner), not this separate wiki checkout. Read that repository's `AGENTS.md` before making source changes.
+Use this page as a contributor map for the current integration. Run the commands below from the [integration repository](https://github.com/barneyonline/ha-energy-planner), not this separate wiki checkout. Read that repository's `AGENTS.md` before making source changes.
 
 ## Runtime shape
 
-Each named config entry owns one coordinator, one device, its entities, entry-scoped storage, and managed background work. Configure stores mappings and policy centrally. HAEO/HAFO and planning-area subentries are retired.
+Each named config entry owns one coordinator, a planner device plus sibling vehicle-profile devices, its entities, entry-scoped storage, and managed background work. Configure stores mappings and policy centrally. HAEO/HAFO and planning-area subentries are retired.
 
 ```mermaid
 flowchart TD
@@ -62,7 +62,7 @@ Local gate without the final compatibility/package-smoke phase:
 HEP_SKIP_HA_SMOKE=1 scripts/docker-validate.sh
 ```
 
-Fast focused development loop (this helper currently uses floating stable):
+Fast focused development loop:
 
 ```bash
 scripts/docker-pytest-fast.sh tests/test_sensor.py
@@ -111,6 +111,10 @@ python3 scripts/generate_banners.py
 ```
 
 The canonical logo is retained in `images/brand/energy-planner.svg`. Regenerate the whole set together and check the rendered result before committing. Existing banner filenames and wiki page URLs remain stable.
+
+## Documentation and release evidence
+
+The README is a short overview and installation entry point. Detailed operator guidance lives in this wiki. Source-controlled decision policies, stable contracts, requirements evidence and the release checklist remain in `docs/`. Docker runners install pinned tools from `tests/requirements.txt`, including when the Home Assistant image omits pytest. Run the full gate without skip flags for release acceptance. See [architecture review](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/architecture-review-2026-09-05.md) and [quality-scale evidence](https://github.com/barneyonline/ha-energy-planner/blob/main/quality_scale.yaml).
 
 ## Related pages
 

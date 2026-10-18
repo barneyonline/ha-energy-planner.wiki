@@ -44,9 +44,9 @@ Models aged **24–72 hours** are visibly degraded with reduced load confidence.
 
 ## Brief household-load outages
 
-**Household-load outage grace** allows **0–30 minutes**, default **10**. A current, quality-approved model can conservatively bridge a known transition to `unknown` or `unavailable` within that window.
+The default grace is **360 minutes (six hours)**, configurable from zero (disabled) to **1440 minutes (24 hours)**. Earlier positive settings below six hours are raised once on upgrade; subsequent explicit choices are preserved. A quality-approved model and conservative capacity checks are required. Numeric samples with stale or invalid source clocks follow the bounded fallback path.
 
-A missing entity or non-numeric evidence does not qualify. Repeated unavailable-state changes, reloads, and restarts do not reset the same continuous outage. Valid numeric recovery is required to start a new grace window.
+See [EV charging during consumption outages](EV-Load-Recovery) for the 1 kW margin, starts and continuation, manual Charge now, sample acceptance and recovery deadlines. The [Recovery sensor](Recovery-Diagnostics) explains why a visible numeric sample has not yet restored authority.
 
 ## Forecast horizon and data quality
 
@@ -83,6 +83,10 @@ Use **Next actions** and **Plan** calendar events to inspect timing, desired sta
 ## Source integrations
 
 Typical sources include the Home Assistant Amber Electric integration or Amber Express for tariffs, Solcast for PV forecasts, and a meter or energy integration exposing gross household power and battery SOC. Bureau of Meteorology's **Hourly** weather entity can supply climate context. Select by the actual entity data and units, even when using a different provider.
+
+## Solar calibration and background training
+
+Solcast detailed forecast interval values represent average kW even if the daily parent sensor declares kWh. PV calibration restarts from corrected evidence; legacy models and snapshots are discarded. Explicit W/kW/MW forecast units remain supported. Recorder training publishes only for the current configuration; failed EV history imports back off for 15 minutes. Forecast-dependent commands still require healthy inputs and a usable model.
 
 ## Related pages
 

@@ -4,15 +4,13 @@ Start with **Current state**, **Next actions**, **Plan health**, **Load forecast
 
 ## Old wiki controls or devices are missing
 
-Current releases use one named entry/device and a central **Configure** page. Separate planning-area devices, Enabled/Dry run/AI enabled switches, Dry-run comparison, Production readiness, and per-area plan sensors are retired.
+Current releases use a named entry with a planner device, sibling vehicle profiles and central **Configure** options. Separate planning-area devices, Enabled/Dry run/AI enabled switches, Dry-run comparison, Production readiness, and per-area plan sensors are retired.
 
 Use **Automatic control**, individual device-control switches, **Armed**, **Mode**, and the **Plan** calendar. Advanced buttons are disabled by default; enable them in the entity registry or use their actions. See [Upgrading and Changes](Upgrading-and-Changes).
 
 ## Installation or upgrade fails
 
-For HACS, confirm the custom repository is `https://github.com/barneyonline/ha-energy-planner`, category **Integration**, and install a release tag. Home Assistant must be at least **2026.6.0** and restarted after installation.
-
-If an older EV entry cannot migrate because target SOC is missing, use the entry menu → **Reconfigure → Vehicle target SOC** to repair the existing entry. Do not delete it or remove stored recovery state. Use **Configure** for normal input changes.
+Home Assistant **2026.10.0** or newer is required. Restart after installing. Repair missing legacy EV target mappings through **Settings → System → Repairs**; migration retries immediately and preserves settings and recovery data. Reconfigure accepts the target and directs you to Repairs. Enable disabled entries first. Do not delete the entry or storage to bypass migration.
 
 ## Load model stays in learning
 
@@ -39,7 +37,7 @@ For weather, use an hourly entity where available. Evidence distinguishes the ho
 
 ## Household-load sensor is briefly unavailable
 
-The default **10-minute** outage grace can use a current, quality-approved model for a known `unknown`/`unavailable` transition. A missing entity or non-numeric evidence does not qualify. Repeated unavailable states or restarts do not renew the same outage window. Fix the source if the grace expires; see [outage behavior](Energy-Planning#brief-household-load-outages).
+Use the six-hour default (up to 24 hours) only with a quality-approved load model and conservative capacity. Stale numeric samples do not renew the outage budget. See [EV load recovery](EV-Load-Recovery) and the [Recovery sensor](Recovery-Diagnostics) for advancing-sample acceptance and remaining deadlines.
 
 ## Automatic control is on but Armed is off
 
@@ -56,19 +54,13 @@ Recovery after restart can retain the request and re-arm after healthy checks. A
 
 ## No planned actions or calendar events
 
-Enable the relevant **Climate control**, **EV control**, or **Enphase control** switch to include that area in review plans. Disabled areas are omitted from Current state, Next actions, and the calendar.
+Enable the relevant **Climate control**, **EV control**, or **Enphase Profile control** switch to include that area in review plans. Disabled areas are omitted from Current state, Next actions, and the calendar.
 
 Then check whether any action is worthwhile and feasible. The EV may already meet its live target, price limits may exclude charging, or climate may have no thermally useful low-price window. **Decision summary** contains accepted/rejected evidence; absence of an action is not automatically a fault. Use `ha_energy_planner.replan` for an immediate refresh after fixing inputs.
 
 ## EV will not start, stop, or meet its target
 
-Verify SOC, charging feedback, and the required live **Vehicle target SOC entity**. There is no fallback target option. Check ready-by, charging power, earliest start, price cap, connection feedback, household capacity, and active recovery reservations.
-
-`button` and `input_button` entities can validly show `unknown`; missing or `unavailable` controls remain blocked. A pressed stop button or accepted service call alone does not prove charging stopped. `SUSPENDED_EV`/`SUSPENDED_EVSE` mean connected without active power delivery.
-
-Keep-on requires a persistent switch/input boolean and a vehicle that enforces its own target. A daylight plan falls back to ready-by scheduling when daylight lacks safe coverage or capacity.
-
-With Automatic control armed and EV control on, plug-in auto-start is stopped immediately and unconfirmed stops retry every 30 seconds. This is intentional; planner-issued starts are tracked separately. Other safety recovery paths have their own retry limits. See [EV Charging](EV-Charging).
+Verify the stateful charger switch, live vehicle SOC/target, identity, ready-by, tariff policy, capacity and action allowance. Separate start/stop buttons are retired. [EV Charging](EV-Charging), [Vehicle Profiles](EV-Vehicles) and [Action Allowances](Action-Allowances) describe current behavior. A dispatched stop failure shares a ten-minute backoff; readback checks do not prove a new command was sent.
 
 ## Climate takeover or restoration is blocked
 
@@ -84,7 +76,7 @@ A still-loading profile entity does not require restoration when Energy Planner 
 
 ## Explain is unavailable, missing, or rejected
 
-Configure an **AI task provider** under **Safety and troubleshooting** and verify `ai_task.generate_data` exists. Conversation-only agents are unsupported. In v1.0.0, a new AI Task in `unknown` state can be used immediately; missing or `unavailable` providers remain blocked.
+Configure an **AI task provider** under **Safety and troubleshooting** and verify `ai_task.generate_data` exists. Conversation-only agents are unsupported. A new AI Task in `unknown` state can be used immediately; missing or `unavailable` providers remain blocked.
 
 Press **Explain** to request advice. It does not run automatically. Each press reports its outcome in a notification, including pending, rate-limited, rejected, or failed results. Calls have a five-minute minimum interval and configurable timeout. Advice must be a complete, evidence-based user action or a no-action-needed response. Rejection never prevents deterministic planning.
 
@@ -107,6 +99,10 @@ With multiple entries, include the intended `config_entry_id` in every action. E
 Diagnostics and recorder-facing attributes are bounded, so detailed evidence may be compacted. Routine successful recovery is quiet; repeated actionable alerts are deduplicated. Turning fallback notifications off does not turn safety checks off.
 
 Do not post access tokens, raw AI prompts/output, precise locations, vehicle identifiers, or private household schedules. Review redacted exports before sharing; the configured AI provider may retain its own request logs.
+
+## Detailed recovery evidence
+
+The [Recovery Diagnostics](Recovery-Diagnostics) guide covers startup warm-up and input warnings, source timestamps, consumption sample pairing, pending and interrupted climate restoration, delayed feedback, power reservations, notification cleanup and legacy target repairs. Use [Enphase Export Limit](Enphase-Export-Limit) for blocked requests, Unconfirmed readback and pending baseline restoration.
 
 ## Related pages
 

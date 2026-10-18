@@ -1,6 +1,6 @@
 <img src="images/banners/upgrading-and-changes.svg" alt="Upgrading and Changes banner" width="100%">
 
-The previous wiki update was **5 July 2026** (`47b1a6e`). This revision reviews the integration's intervening history through **5 September 2026**, **v1.0.0**, and main commit [`2409d8d`](https://github.com/barneyonline/ha-energy-planner/commit/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c).
+The previous wiki revision covered **v1.0.0**. These guides now include the operator detail moved from the README for **v1.4.0 preparation**, based on main commit [`8916078`](https://github.com/barneyonline/ha-energy-planner/commit/8916078). Publication is tracked in [Releases](https://github.com/barneyonline/ha-energy-planner/releases).
 
 The guides describe current behavior. The table below explains the significant transitions; intermediate features that were subsequently retired are not current setup instructions.
 
@@ -17,13 +17,17 @@ The guides describe current behavior. The table below explains the significant t
 | 0.9.17–0.9.18, August–September | Opt-in lowest-cost daylight charging, Mode recovery state, new diagnostics, strict typing, and automatic compensation for charger-initiated plug-in charging. | [EV Charging](EV-Charging), [Setup and Configuration](Hub-and-Input-Setup), [Development](Development) |
 | 1.0.0, September | Durable storage is required before new device acquisition; disarming still restores HVAC when storage fails. Whole-window EV cost comparison, first-use AI Task support, old-EV migration repair, command/weather deadlines, background training/lifetime safeguards, resolved-storage cleanup, and stable interface/release validation contracts. | [Safety and Production](Safety-and-Production), [Enphase and AI](Enphase-and-AI), [Development](Development) |
 
-For every individual fix, see the [reviewed changelog](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/CHANGELOG.md).
+Since v1.0: tracked vehicle profiles, persistent confirmed calendar history, configurable action allowances, guarded load-outage recovery, independent Export Limit control, delayed Daikin feedback reconciliation, scheduler guard leases and per-zone temperature/adaptive learning are documented in their current guides.
+
+**v1.4.0 requires Home Assistant 2026.10.0 or newer.** Upgrade Home Assistant first, back up configuration and integration storage, then review control intent and device feedback after restarting. Legacy missing-target Repairs now retry migration directly; restart-only compatibility paths are removed. Confirmed Export Limit baseline restorations now appear once in calendar history; older omitted restorations cannot be reconstructed.
+
+See the [complete changelog](https://github.com/barneyonline/ha-energy-planner/blob/main/CHANGELOG.md).
 
 ## Replace old setup instructions
 
 | Older wiki/interface | Current replacement |
 | --- | --- |
-| Planner Hub plus Energy/Climate/Presence/Enphase/AI/EV subentries and devices | One named entry/device; six sections under Configure. Existing mappings migrate. |
+| Planner Hub plus Energy/Climate/Presence/Enphase/AI/EV subentries and devices | One planner device plus sibling vehicle-profile devices; Planner settings and vehicle options under Configure. Existing mappings migrate. |
 | Enabled and Dry run switches | Review with Automatic control off; enable selected device-control switches, then use guarded Automatic control. |
 | Production readiness / Dry-run comparison / per-area plan and state sensors | Armed, Mode, Current state, Next actions, Plan calendar, diagnostics, and safety-check response. |
 | External baseline-load forecast, HAFO, HAEO, `haeo.optimize` | Measured gross household power plus Recorder-trained built-in forecasting and deterministic planning. |
@@ -42,7 +46,7 @@ Older entity registry entries may be intentionally removed; update dashboards an
 1. Back up Home Assistant config entries, entity/device registries, and integration storage, together with the installed integration version.
 2. Prefer upgrading from **0.9.18 or newer**, the previous-release runtime fixture baseline. Older migration helpers remain supported, but not every historical release has a full runtime baseline.
 3. Install the release and restart Home Assistant.
-4. For pre-0.9.13 EV entries missing a vehicle target mapping, use the entry menu → **Reconfigure**. Select **Vehicle target SOC** to repair the original entry and retry migration without losing ownership/settings.
+4. For pre-0.9.13 EV entries missing a vehicle target mapping, open **Settings → System → Repairs** and select **Vehicle target SOC**. Migration retries immediately without losing ownership/settings. Reconfigure also accepts the target and directs you to Repairs; enable disabled entries first.
 5. Open **Configure** and check measured household-load mapping, live EV target, actuator mappings, battery/grid limits, zone synchronization, and any scheduler guard pair.
 6. Verify retained entity IDs, control intent, manual overrides, and physical feedback. Update references to retired entities.
 7. Review the first plan and safety-check response. Model or configuration changes can renew review requirements; recovery may retain Automatic control while Armed is off.
@@ -65,14 +69,14 @@ Automate **Mode** values (`review`, `recovery`, `active`), control intent, and A
 
 ## Review sources
 
-This update used the complete intervening first-parent history and changelog, cross-checked against current configuration schemas, translations, entity platforms, action definitions, defaults, runtime safeguards, and validation scripts.
+This refresh maps the detailed README at main commit `8916078` into the existing wiki, updates conflicting v1.0 instructions, and includes the pending 1.4.0 changelog. Action examples are checked against the current service definitions. Source policies and validation evidence remain linked below.
 
-- [Reviewed README](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/README.md)
-- [Stable setup, upgrade, and interface contracts](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/docs/stable-release.md)
-- [Configuration flow](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/custom_components/ha_energy_planner/config_flow.py)
-- [Entity and field labels](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/custom_components/ha_energy_planner/strings.json)
-- [Home Assistant actions](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/custom_components/ha_energy_planner/services.yaml)
-- [Release checklist](https://github.com/barneyonline/ha-energy-planner/blob/2409d8da1fdfdcc9959c5b0b41c2edee3777fc3c/docs/release-checklist.md)
+- [Reviewed README](https://github.com/barneyonline/ha-energy-planner/blob/main/README.md)
+- [Stable setup, upgrade, and interface contracts](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/stable-release.md)
+- [Configuration flow](https://github.com/barneyonline/ha-energy-planner/blob/main/custom_components/ha_energy_planner/config_flow.py)
+- [Entity and field labels](https://github.com/barneyonline/ha-energy-planner/blob/main/custom_components/ha_energy_planner/strings.json)
+- [Home Assistant actions](https://github.com/barneyonline/ha-energy-planner/blob/main/custom_components/ha_energy_planner/services.yaml)
+- [Release checklist](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/release-checklist.md)
 
 ## Related pages
 

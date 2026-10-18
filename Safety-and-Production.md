@@ -5,10 +5,10 @@ Use **Automatic control**, the individual device-control switches, **Armed**, an
 ## Review before control
 
 1. Map energy inputs, device controls, feedback, and realistic operating limits.
-2. Enable **Climate control**, **EV control**, or **Enphase control** for the areas you intend to evaluate. All are off by default.
+2. Enable **Climate control**, **EV control**, **Enphase Profile control** or **Enphase Export Limit control** for the areas you intend to evaluate. All are off by default.
 3. Leave **Automatic control** off.
 4. Review **Current state**, **Next actions**, **Plan health**, model coverage, and the **Plan** calendar across household conditions.
-5. Allow at least **three healthy review cycles** with current configuration evidence and a usable load model.
+5. Allow at least **three healthy review cycles** with current configuration evidence and, for forecast-dependent control, a usable load model. Export-only review uses its own [tariff and feedback requirements](Enphase-Export-Limit).
 6. Run `ha_energy_planner.run_preflight` and resolve its blocking checks.
 7. Turn on **Automatic control** when the plan and mapped device behavior are understood.
 
@@ -49,7 +49,7 @@ data:
   reason: user_pause_ev
 ```
 
-Accepted assets are **`all`**, **`ev`**, **`daikin`** (climate), and **`enphase`**. Duration is **1–10080 minutes**. Use `resume_control` to clear the active pause; expired pauses are inactive even if their historical reason remains visible. The former one-hour/four-hour pause buttons are retired.
+Accepted assets are **`all`**, **`ev`**, **`daikin`** (climate), **`enphase`** (profiles), and **`enphase_export_limit`**. Duration is **1–10080 minutes**. Use `resume_control` with the intended `asset` to clear its active pause; expired pauses are inactive even if their historical reason remains visible. The former one-hour/four-hour pause buttons are retired.
 
 If behavior is wrong:
 
@@ -103,7 +103,10 @@ All actions use the `ha_energy_planner` domain. Replace `YOUR_PLANNER_ENTRY_ID` 
 | `export_support_bundle` | Return preflight and redacted diagnostics. |
 | `restore_safe_state` | Restore planner-owned devices; optional `reason`. |
 | `pause_control` | Required `duration_minutes`; optional `asset` and `reason`. |
-| `resume_control` | Clear the active pause; optional `reason`. |
+| `resume_control` | Clear the selected pause; optional `asset` and `reason`. |
+| `resume_climate_planning` | Clear manual climate helper/internal holds and return fresh status; caps and safety gates still apply. |
+| `charge_now` | Manual EV charging for `duration_minutes` (1–240), retaining capacity, connection, target and charger checks. |
+| `cancel_charge_now` | Confirm an EV stop and hold charging off for one hour. |
 | `set_ev_ready_by` | Required local `ready_by` time; persisted. |
 | `set_manual_hvac_override` | Required `duration_minutes` (1–1440); optional `reason`. |
 | `arm_production_control` | Advanced guarded arming; optional `reason`. |
@@ -119,6 +122,10 @@ response_variable: planner_support
 ```
 
 The bundle includes bounded plan, input/model, ownership, production, recovery, AI, and execution-audit evidence. Review it for household details before sharing. See the current [action definitions](https://github.com/barneyonline/ha-energy-planner/blob/main/custom_components/ha_energy_planner/services.yaml).
+
+## Allowances and confirmed history
+
+See [Action Allowances](Action-Allowances) for rolling 24-hour accounting, policy edits and fresh Resume climate planning results; [Plan Calendar](Plan-Calendar) for durable confirmed activity; and [EV load recovery](EV-Load-Recovery) for bounded conservative charging during consumption outages. The removed Charge now, Stop charge now and Resume climate planning buttons remain available as integration actions.
 
 ## Related pages
 

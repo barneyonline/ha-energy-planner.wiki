@@ -1,6 +1,6 @@
 <img src="images/banners/ev-charging.svg" alt="EV Charging banner" width="100%">
 
-Energy Planner schedules and controls charging directly through Home Assistant. A separate EV Smart Charging integration is no longer required. Use **Configure → EV charging** for all EV mappings and charging policy.
+Energy Planner schedules and controls charging directly through Home Assistant. A separate EV Smart Charging integration is no longer required. Use **Configure → Planner settings → EV charging** for shared charger mappings and policy. Use Configure vehicle options for tracked profiles.
 
 ## Required inputs and controls
 
@@ -11,31 +11,23 @@ Energy Planner schedules and controls charging directly through Home Assistant. 
 | Vehicle target SOC entity | Number, input number, select, input select, or percentage sensor | Required. The live value is the authoritative vehicle target. |
 | EV connected entity | Optional vehicle/charger connection state | If mapped, missing or unavailable connection feedback blocks starts. Leave empty if no suitable source exists. |
 | EV charger control | Switch or input boolean | Persistent control that enables/disables the charger. |
-| EV charger start control / EV charger stop control | Separate switch, button, input boolean, or input button controls | Alternative start/stop path; provide a usable stop path. Stateless buttons may show `unknown` and remain callable. |
 
-Use the controls actually exposed by your charger integration. **Keep charger enabled after target SOC** requires a persistent charger switch/input boolean; a start/stop-only mapping cannot support it.
+The mappings above describe legacy single-vehicle mode. With profiles enabled, SOC, target SOC, ready-by and calibration belong to each [vehicle profile](EV-Vehicles); charger connection, charging feedback and policy remain shared.
+
+Use the controls actually exposed by your charger integration. **Keep charger enabled after target SOC** requires a persistent charger switch/input boolean. Separate start/stop and button mappings are retired; reload preserves the stateful control and recovery evidence.
 
 Target SOC is read from the mapped vehicle target, including a read-only percentage sensor. Change the desired target at the vehicle or its source integration. The fallback target option, minimum/maximum EV SOC settings, native Target SOC entity, and `set_ev_target_soc` action have been removed. An invalid or unavailable target blocks planning rather than selecting a guessed fallback.
-
-<details>
-<summary>Example: vehicle feedback and charger mappings</summary>
-
-<img src="images/ev-inputs.png" alt="EV input settings showing vehicle SOC and target SOC, charger connector status, plugged-in feedback, persistent charger control, and a separate start control" width="588">
-
-*Example vehicle and IQ EV Charger mappings. The stop-control selector continues below the captured area; configure and verify the complete stop path for your charger.*
-
-</details>
 
 ## Setup
 
 1. Map SOC, active-charging feedback, and vehicle target SOC.
-2. Map a persistent charger control or separate start/stop controls; optionally map connection feedback.
-3. Set **EV charge rate (kW)** to the expected charging power and review **Bootstrap EV SOC gained per kWh**.
+2. Map one persistent charger switch/input boolean for both on and off; optionally map connection feedback.
+3. Set **Shared charger power (kW)** and each vehicle’s optional lower **Vehicle charging power override (kW)**. Review the initial SOC-per-kWh estimate under **Advanced calibration**.
 4. Set **Default EV ready-by time** and charging preferences.
 5. Review charging confirmation, household battery, and grid limits.
 6. Enable **EV control** and leave **Automatic control** off while reviewing the plan and safety check.
 
-One named planner entry manages one EV. For multiple vehicles, use separate entries with separate charger actuators. Their live grid reservations are coordinated across the household.
+One planner manages a shared charger with [tracked vehicle profiles](EV-Vehicles). Separate chargers use separate entries; their live grid reservations are coordinated across the household.
 
 ## Ready-by and least-cost scheduling
 
@@ -80,9 +72,9 @@ The old duplicate Keep charger on switch is retired; this policy lives in EV set
 
 Starts and stops use bounded feedback confirmation. Defaults are a **30-second charging confirmation timeout** and **one additional retry**. A timeout of **0** requests an immediate check. Device-service dispatch itself has a separate 30-second deadline.
 
-With **Automatic control armed** and **EV control on**, charging initiated by the charger on plug-in is stopped immediately. Unconfirmed stops retry every **30 seconds**, including through temporarily unavailable feedback, until charging is confirmed inactive or control is disabled. Planner-issued starts are tracked so they are not treated as unsolicited charging. The next plan can start charging again when the current slot calls for it.
+When **Automatic control** is armed and **EV control** is enabled, Energy Planner immediately stops charging that a charger starts by itself on plug-in. If the stop cannot be confirmed, it checks again every 30 seconds—even while charging feedback is temporarily unavailable—until charging is confirmed inactive or control is disabled. After a dispatched stop fails, automatic stop commands share a persisted ten-minute backoff across schedule refreshes, auto-start compensation, and reloads. A first stop and explicit manual stops remain available; a confirmed safe stop closes the failure episode. Releasing vehicle policy without a stop preserves the backoff. Checks and local rejections during backoff consume no action allowance. Starts actually issued by Energy Planner or its manual EV controls are ownership-tracked and are not mistaken for plug-in auto-starts; the next plan may start charging again when the current slot calls for it. Delayed or recovered charging feedback is also preserved when the current active plan still requests charging, the same owned charger is enabled, and no EV pause or plan capacity issue blocks it. Expired plans, scheduled stops, changed controls, and ownership without current charging intent do not grant this protection. Enabling control preserves a start just issued by the replan. A stop that sends no command does not create an **EV charging paused** notification.
 
-`SUSPENDED_EV` and `SUSPENDED_EVSE` indicate a connected session without active power delivery. Momentary stop buttons do not independently prove a safe state. Failed or uncertain commands retain ownership and grid reservations until feedback or restoration resolves them. Other recovery stops use their own bounded retry/backoff policy; the 30-second plug-in compensation loop is not a general retry interval for every fault.
+`SUSPENDED_EV` and `SUSPENDED_EVSE` indicate a connected session without active power delivery. Service acceptance does not independently prove a safe state. Failed or uncertain commands retain ownership and grid reservations until feedback or restoration resolves them.
 
 Turning EV control off blocks new starts immediately and attempts restoration, even when confirmation fails. Inspect feedback and retained recovery evidence before resuming.
 
@@ -90,7 +82,17 @@ Turning EV control off blocks new starts immediately and attempts restoration, e
 
 The configured SOC-per-kWh estimate is a bootstrap value. Recorder history of completed charging sessions can calibrate a vehicle-specific rate after at least **one hour of clean charging history**, with a **10% readiness margin**. Learned rates are tied to the charging sensor, SOC sensor, and configured charger power; changing those inputs invalidates their applicability. Trip-history summaries do not replace the authoritative vehicle target.
 
-Use **Current state**, **Next actions**, and the **Plan** calendar. Calendar **EV: Charging window** events show complete contiguous allocated windows, with start, stop, power, and estimated energy in local time. No charging-window event is shown when no slots are allocated or EV control is off. The old EV plan/current/next sensors and manual Start/Stop charging buttons are retired.
+Use **Current state**, **Next actions**, and the **Plan** calendar. Calendar **EV: Charging window** events show complete contiguous allocated windows, with start, stop, power, and estimated energy in local time. No future charging-window event is shown when no slots are allocated or EV control is off; retained [confirmed history](Plan-Calendar) remains available. The old EV plan/current/next sensors and manual Start/Stop charging buttons are retired.
+
+## Control ownership and action allowance
+
+EV charging uses one **Charger control** switch (or an `input_boolean` helper) for both on and off commands. Separate start/stop controls and button commands are no longer supported. Reloading removes those old mappings while preserving the mapped charger switch and recovery evidence. If only separate controls were configured, select a stateful charger control in **Configure → Planner settings** before enabling EV control. Saved ownership remains pending when its original charger control is missing or cannot be confirmed off.
+
+EV control attempts are limited over a rolling 24-hour window. Configure **Maximum daily EV actions** in the integration settings under **Safety and troubleshooting** (default 10, range 0–48; 0 disables the cap). Existing saved limits are preserved. Starts, stops, dispatched failures and recovery actions count toward the allowance; local rejections before dispatch do not count, and older missing-control retry counts are removed on reload; safety stops remain available. Scheduling reserves the eventual stop as well as the start. An **EV action limit reached** notification means an otherwise feasible schedule was blocked by this allowance and includes the configured and remaining counts.
+
+Uncertain EV delivery contributes no assumed charging progress toward readiness, but a continuing physical command is still costed at its possible power draw, including battery/carbon and emergency-price exposure. A fresh positive power reading takes precedence over an unchanged cumulative energy counter when classifying delivery.
+
+EV sensors with `sampled_at_utc` use that source timestamp for freshness and power-limit confirmation. See [Recovery Diagnostics](Recovery-Diagnostics) for power reservation details, [EV load recovery](EV-Load-Recovery) for consumption outages and Charge now, and [EV charging decisions](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/ev-scheduling.md) for scheduling constraints and measured power limits.
 
 ## Related pages
 

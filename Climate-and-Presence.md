@@ -48,7 +48,7 @@ The planner turns on an off main thermostat, confirms operating mode, then appli
 
 **Synchronise configured zone temperatures** is off by default. When enabled, at least one zone `climate` entity is required. The planner confirms the main target first, allowing Daikin to update subordinate temperature bounds, then applies that target to configured zone thermostats. When disabled, zone thermostat targets stay unchanged; mapped zone switches/helpers can still be controlled and restored.
 
-The earlier **Precondition configured zones only** behavior is retired. Main-target changes are always part of tariff preconditioning. Missing main rollback targets block new takeover in every configuration; missing synchronized zone targets also block takeover when synchronization is enabled. Independent eligible EV control can continue.
+The earlier **Precondition configured zones only** behavior is retired. Main-target changes are always part of tariff preconditioning. Missing main rollback targets block new takeover in every configuration; off zones with no finite target are deferred from temperature synchronization while eligible main controls and zones remain available. A later takeover can synchronize a recovered zone. Independent eligible EV control can continue.
 
 ## Manual override and scheduler guards
 
@@ -58,7 +58,7 @@ A manual change supersedes the affected saved rollback state. Later release pres
 
 If you use an external manual-change classifier, map both **Scheduler Change Helper** and **Climate Scheduler Guard Timer**. Energy Planner starts and confirms the guard before takeover, commands, rollback, and release. An incomplete pair is rejected during configuration; unavailable guard state blocks the actuator path. Leave both empty if you do not use such a classifier.
 
-The **Manual Override Helper** immediately releases HVAC ownership without releasing EV or Enphase ownership. Its on state is cleared after **Manual HVAC override duration**, default **120 minutes**. A service can also set a bounded override:
+The **Manual Override Helper** immediately releases HVAC ownership without releasing EV or Enphase ownership. Its on state is cleared after **Manual HVAC override duration**, default **60 minutes**. A service can also set a bounded override:
 
 ```yaml
 action: ha_energy_planner.set_manual_hvac_override
@@ -81,6 +81,28 @@ Thermal learning uses indoor temperature, HVAC mode, and measured power, with sp
 Turning off Climate control or Automatic control blocks new takeover and attempts restoration. Safety release remains eligible after disarm, degraded inputs, or action-cap exhaustion. A release/no-op does not consume the daily climate command allowance.
 
 Unconfirmed thermostat or zone restoration retains evidence for retry. Disarming attempts restoration of owned zones and automations before saving disarmed state, so storage failure cannot prevent that attempt. Check device feedback if restoration or persistence reports an error.
+
+## Command confirmation and scheduler guard expiry
+
+When scheduler-classifier helpers are configured, Energy Planner checks both the scheduler flag and a finite timer before every climate, zone-actuator or configured automation write. Coverage lasts through that command's original 180-second reconciliation deadline plus 10 seconds for the external classifier's trigger and settling steps (rounded up with one second of timer handling margin). Sequential writes renew coverage as needed; read-only polling and refreshes with no service writes do not. Reload recovery covers only the original remaining lease. A longer active shared timer is preserved, and completion, failure and cancellation leave its finite expiry to clear the classifier flag. An active timer without a readable expiry blocks ordinary writes. Existing emergency shutdown after an exception still attempts the guard and can return a previously-off head to off when helpers fail. Explicit user-attributed changes still supersede immediately through the existing override paths.
+
+An already-off automation is skipped only when Home Assistant explicitly reports zero running actions; missing or positive action counts still receive `stop_actions`. Cancellation before climate dispatch removes the unsent intent. If guard setup fails while recovering an already issued command, read-only reconciliation still waits for its original confirmation or expiry before restoration can proceed. Guard setup time consumes that original lease; a matching snapshot first checked at or after expiry is recorded as unconfirmed.
+
+Daikin commands initially wait 30 seconds for authoritative feedback. An uncertain command then enters readback reconciliation until at most 180 seconds after its original issue time, requesting a device refresh every 30 seconds without resending the write. A service timeout also follows this path because the device may already have accepted the command. The original restoration settings, command deadline and activation evidence are saved before dispatch; after reload, recovery reconciles that command before restoring the saved settings. Failed recovery retains the latest pending command and does not reinstate an intent that has already settled. During the bounded mode transition, an unattributed change to the requested mode may restore its remembered temperature within captured device bounds (or matching coupled-zone bounds). Once the mode is confirmed, the planner applies its separate target. Each zone target is confirmed before another zone is commanded. Restoration waits for an already accepted mode change to settle before returning to the original settings. Confirmed commands retain their shorter attribution window. Explicit user changes, unrelated automation contexts, standalone target changes and superseded commands retain their normal override handling. Diagnostics expose the outstanding command and its deadline; expiry fails the acquisition and attempts restoration with unresolved settings retained for recovery.
+
+## Learning, room temperatures and decision evidence
+
+The default **Manual HVAC override duration** is 60 minutes. Genuine manual changes temporarily block planner control; existing saved durations are preserved. Planner-owned feedback should not create a hold.
+
+The default **Maximum daily climate actions** is 12 in the same settings section (range 0–48; 0 disables the cap). Existing saved climate limits are preserved.
+
+Main-unit shutdowns during release or settings recovery can also switch zone climates off and remove their targets. Those expected updates are treated as planner feedback only during the shutdown command and confirmation window; user-attributed changes and conflicting targets still trigger manual protection.
+
+
+
+Configure **Zone temperatures** to use one sensor or existing average helper per zone. Mapped readings drive completion and comfort protection; explicit failures prevent takeover and release affected ownership. Default lead is 90 minutes, with qualified heating/cooling rates allowed up to 180 minutes without replacing saved settings. Partial preconditioning reports predicted shortfall. Each room retains its own comfort and coast limits. Disabling temperature learning preserves qualified measured-load estimates; shared load evidence is not counted twice.
+
+Economic learning is separate from legacy tariff eligibility. Auto, Measured and Estimated HVAC power provenance distinguish physical measurements from synthetic sources; estimated or unknown power cannot validate economic savings. A dedicated climate audit retains 100 deduplicated records for 30 days. See [climate decision policy and missed-window explanations](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/climate-decisions.md), and [Recovery Diagnostics](Recovery-Diagnostics) for startup feedback, pending restoration and interrupted acquisition.
 
 ## Related pages
 

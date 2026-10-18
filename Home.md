@@ -1,8 +1,8 @@
 <img src="images/banners/home.svg" alt="Energy Planner Home Assistant banner" width="100%">
 
-Energy Planner coordinates tariffs, solar, household load, battery reserves, EV charging, climate comfort, and Enphase profiles through existing Home Assistant entities and actions.
+Energy Planner coordinates tariffs, solar, household load, battery reserves, EV charging, climate comfort, Enphase profiles and Export Limit through existing Home Assistant entities and actions.
 
-This wiki covers **v1.0.0**, released on **5 September 2026**, and the current setup and operating model. Upgrading from an older version? Start with [Upgrading and Changes](Upgrading-and-Changes).
+These guides are refreshed for **v1.4.0 preparation** on **18 October 2026**. The release raises the minimum to **Home Assistant 2026.10.0**; check [Releases](https://github.com/barneyonline/ha-energy-planner/releases) for publication status. Upgrading from an older version? Start with [Upgrading and Changes](Upgrading-and-Changes).
 
 ## Common tasks
 
@@ -17,23 +17,30 @@ This wiki covers **v1.0.0**, released on **5 September 2026**, and the current s
 | Review plans, enable Automatic control, pause, or restore devices | [Safety and Production](Safety-and-Production) |
 | Diagnose learning, unavailable inputs, recovery, or failed commands | [Troubleshooting](Troubleshooting) |
 | Review upgrade requirements and retired interfaces | [Upgrading and Changes](Upgrading-and-Changes) |
+| Share one charger between cars | [Vehicle Profiles](EV-Vehicles) |
+| Manage negative export tariffs | [Enphase Export Limit](Enphase-Export-Limit) |
+| Review retained confirmed activity | [Plan Calendar](Plan-Calendar) |
+| Understand action caps and resume climate planning | [Action Allowances](Action-Allowances) |
+| Review current limitations | [Known Limitations](Known-Limitations) |
 | Contribute or run validation | [Development](Development) |
 
 ## Requirements
 
-- Home Assistant **2026.6.0 or newer**; the pinned release-validation baseline is **2026.9.0**.
+- Home Assistant **2026.10.0 or newer**; the pinned release-validation baseline is **2026.10.0**.
 - Import and export tariff forecasts, an external PV forecast, and battery SOC.
 - A measured whole-home consumption sensor in W, kW, or MW, with retained Recorder history for the built-in load model.
 - The device controls and feedback required by the areas you choose to manage.
 
 Weather, carbon intensity, measured PV power, and AI are optional. Energy Planner needs no separate vendor credentials or third-party Python dependencies. AI providers can be local or remote; selected planner context is sent to the configured provider only when Explain is requested.
 
+For export-only use, the [Export Limit guide](Enphase-Export-Limit) describes the narrower tariff/control/readback requirements; unrelated energy and climate inputs are optional.
+
 ## Setup and operating model
 
-Create a named planner, then open **Configure**. Each entry has one Energy Planner device containing all its controls and entities. Create one named entry per EV; actuator mappings cannot be shared between entries.
+Create a named planner, then open **Configure**. Each entry has a planner device and sibling devices for saved vehicle profiles. Use one planner with profiles for cars sharing a charger; separate chargers use separate entries. Actuator mappings cannot be shared between entries.
 
 1. Map energy and device inputs and review their limits.
-2. Enable **Climate control**, **EV control**, or **Enphase control** for the areas you want to evaluate.
+2. Enable **Climate control**, **EV control**, or **Enphase Profile control** for the areas you want to evaluate.
 3. Leave **Automatic control** off while reviewing **Current state**, **Next actions**, **Plan health**, and the **Plan** calendar.
 4. Allow the load model to become usable and collect healthy review plans.
 5. Run the safety check and resolve its blockers.
@@ -41,7 +48,7 @@ Create a named planner, then open **Configure**. Each entry has one Energy Plann
 
 **Automatic control** records your request to operate. **Armed** reports actual command authority. **Mode** distinguishes `review`, `recovery`, and `active`. An enabled Automatic control switch alone does not prove that device commands are permitted.
 
-The Plan calendar and summaries omit areas whose device-control switch is off. Review mode generates plans without acquiring device control; restoration of previously owned devices can still occur.
+Upcoming plan windows and summaries omit disabled areas; confirmed [calendar history](Plan-Calendar) remains available. Review mode generates plans without acquiring device control; restoration of previously owned devices can still occur.
 
 <img src="images/planner-overview.png" alt="Energy Planner device page showing control switches, Armed as Running, Mode as Active, and current and next device states" width="100%">
 

@@ -7,7 +7,7 @@ Use **Configure → Enphase** for profile control and **Configure → Safety and
 1. Select **Enphase Profile**, a `select` or `input_select` entity exposing the system profile.
 2. Set the exact profile option names available from your source integration.
 3. Review **Enphase profile minimum hold** and **Minimum Enphase savings**.
-4. Enable **Enphase control**, leave **Automatic control** off, and review the proposed actions and safety check.
+4. Enable **Enphase Profile control**, leave **Automatic control** off, and review the proposed actions and safety check.
 
 | Setting | Default profile name | Planning purpose |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ AI is optional. It uses Home Assistant **AI Task** entities and the `ai_task.gen
 4. Review **AI troubleshooting timeout**; the default is **20 seconds**.
 5. Press **Explain** on the planner device when you want a plan explanation or troubleshooting advice.
 
-A newly created AI Task with state `unknown` is usable immediately in v1.0.0. No manual initialization call is needed. A missing or explicitly `unavailable` provider, or missing `ai_task.generate_data` action, makes Explain unavailable.
+A newly created AI Task with state `unknown` is usable immediately. No manual initialization call is needed. A missing or explicitly `unavailable` provider, or missing `ai_task.generate_data` action, makes Explain unavailable.
 
 ## Explain behavior and limits
 
@@ -59,6 +59,10 @@ AI cannot call services or bypass constraints. Missing or rejected advice does n
 The deterministic planner runs locally. Your selected AI Task provider may run locally or in a cloud service; selected planning context goes to that provider when Explain is requested, subject to its privacy, availability, and cost policies.
 
 Energy Planner excludes raw prompts and raw model output from diagnostics and retained advice evidence. The provider may log requests independently, so review its configuration before using Explain.
+
+## Independent Export Limit control
+
+Profile and Export Limit controls have separate selectors, ownership, pauses and allowances. For negative-price export-only operation leave Profile control off; an unowned mapped profile remains untouched and need not be available. See [Enphase Export Limit](Enphase-Export-Limit) for upstream installer access, half-hour tariff coverage, confirmation, exact baseline restoration and planned versus confirmed calendar entries.
 
 ## Related pages
 

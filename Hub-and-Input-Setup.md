@@ -1,46 +1,61 @@
 <img src="images/banners/hub-and-input-setup.svg" alt="Setup and Configuration banner" width="100%">
 
-Create a named planner, then use **Configure** to manage its inputs and policy. The page name is retained for existing links; current versions use one device per entry rather than a Planner Hub with planning-area subentries.
+Create a named planner, then use **Configure** to manage its inputs and policy. The page name is retained for existing links; the planner and tracked vehicles are sibling devices rather than a Planner Hub with planning-area subentries.
 
 ## Configuration sections
 
-| Section | Inputs and settings |
-| --- | --- |
-| **Energy, battery, grid, and data** | Import/export tariffs, primary and optional second PV forecast, measured household load, battery SOC, optional carbon and observed PV power; battery capacity/efficiency/power limits, grid limits, freshness, outage grace, and confidence thresholds. |
-| **Climate and presence** | Main thermostat, comfort helpers, people, optional HVAC power/weather, zones, automations, scheduler guard pair, manual override; preconditioning and cycle policy. |
-| **Enphase** | Profile entity, scenario profile names, minimum hold time, and minimum savings. |
-| **Safety and troubleshooting** | Optional AI Task provider, AI timeout, notifications, command cooldowns, daily action caps, and default-off Bypass safety gates. |
-| **EV charging** | SOC, charging state, vehicle target SOC, optional connection state, charger controls, ready-by time, charge rate, continuous/opportunistic/daylight policy, keep-on, and confirmation settings. |
-| **Planning and priorities** | Planning horizon, interval, and six distinct ordered objectives: cost, comfort, EV readiness, battery reserve, solar self-consumption, and carbon. |
+Initial setup asks for a planner name. Then open **Configure → Planner settings** to map inputs and manage six areas:
 
-Configure only the device areas you intend to use. Leave optional entity fields empty when no suitable source exists. Runtime control switches live on the device, separately from Configure.
+- Energy, battery, grid, and data.
+- Climate and presence.
+- Enphase.
+- Safety and troubleshooting.
+- EV charging.
+- Planning and priorities.
 
-<img src="images/configuration-overview.png" alt="Energy Planner Configure dialog with its six settings sections collapsed" width="588">
+For export-only operation, use the narrower [Export Limit requirements](Enphase-Export-Limit#setup-and-independent-control); unrelated energy inputs are optional.
 
-*The six sections share one Configure dialog and Submit button.*
+For a safe initial rollout:
+
+1. Map tariff forecasts, PV forecasts, household load, battery SOC, and only the devices you intend to manage.
+2. Confirm Recorder retains the selected household-load sensor.
+3. Review EV, battery, grid, climate, and confirmation limits.
+4. Enable the individual climate, EV, or Enphase control switches you want to evaluate.
+5. Leave **Automatic control** off while the load model learns and you review **Current state**, **Next actions**, and the **Plan** calendar.
+6. Run the safety check and resolve missing, stale, or unconfirmed inputs.
+7. Turn on **Automatic control** only when the plan and mapped device behavior are understood.
+
+**Automatic control** records the operator's request for active control. **Armed** is the actual command-authority gate; unsafe or incomplete evidence keeps it off even when automatic-control intent is retained.
+
+EV charging uses one **Charger control** switch (or an `input_boolean` helper) for both on and off commands. Separate start/stop controls and button commands are no longer supported. Reloading removes those old mappings while preserving the mapped charger switch and recovery evidence. If only separate controls were configured, select a stateful charger control in **Configure → Planner settings** before enabling EV control. Saved ownership remains pending when its original charger control is missing or cannot be confirmed off.
+
+Saving mapped inputs may briefly make planner entities unavailable while their listeners are rebuilt. Concurrent updates from one settings save share that reload and preserve automatic recovery; after the required safety checks pass, Armed returns on. Policy-only changes apply without rebuilding the integration.
+
+The service lists the planner device and tracked vehicles as siblings. Planner entities stay on the planner device; vehicle telemetry stays in its source integration. Existing vehicle subentries migrate on reload or when saving vehicle changes, preserving profile IDs, settings and calibration associations. See [Vehicle Profiles](EV-Vehicles).
 
 ## Recommended setup order
 
 1. Create the entry with a unique **Planner name**.
-2. Open **Configure → Energy, battery, grid, and data** and map forecasts, gross household consumption, and battery SOC. Confirm Recorder history and realistic battery/grid limits.
+2. Open **Configure → Planner settings → Energy, battery, grid, and data** and map forecasts, gross household consumption, and battery SOC. Confirm Recorder history and realistic battery/grid limits.
 3. Add EV inputs, climate/presence, or Enphase as needed. Review each area's operating and feedback settings.
 4. Set the horizon and priorities. The default horizon is **12 hours**, with **5-minute** slots; preserve a longer horizon only when forecasts support it.
-5. Enable the relevant **Climate control**, **EV control**, and **Enphase control** switches while leaving **Automatic control** off.
+5. Enable the relevant **Climate control**, **EV control**, **Enphase Profile control** or **Enphase Export Limit control** switches while leaving **Automatic control** off.
 6. Review model readiness, **Current state**, **Next actions**, and the **Plan** calendar. Use `ha_energy_planner.replan` for an immediate refresh if needed.
 7. Run `ha_energy_planner.run_preflight`, resolve blockers, and follow [Safety and Production](Safety-and-Production) before enabling Automatic control.
 
 ## Device and entity structure
 
-Each named entry has one Energy Planner device with these surfaces:
+Each named entry has a planner device with these surfaces, plus a device for each saved vehicle profile:
 
 | Surface | Purpose |
 | --- | --- |
 | Automatic control | Retained operator request for active control. |
-| Climate control / EV control / Enphase control | Select the areas to plan for and control. Turning an area off restores its owned state. |
+| Climate control / EV control / Enphase Profile control / Enphase Export Limit control | Select the areas to plan for and control. Turning an area off restores its owned state. |
 | Armed | Effective command-authority gate. |
 | Mode | Stable `review`, `recovery`, or `active` state. |
 | Current state / Next actions | Combined device state, next decisions, and supporting attributes. Disabled control areas are omitted. |
-| Plan calendar | Read-only upcoming actions and complete EV charging windows, in the Home Assistant timezone. |
+| Plan calendar | Upcoming plan windows and retained confirmed activity, in the Home Assistant timezone; see [Plan Calendar](Plan-Calendar). |
+| Recovery | Consumption sample acceptance, pending plan and startup validation progress; see [Recovery Diagnostics](Recovery-Diagnostics). |
 | Decision summary / Plan health | Accepted and rejected decision evidence; `healthy`, `degraded`, or `unsafe` plan health. |
 | Current load forecast / Load forecast coverage score | Expected household load in kW and latest evaluated model coverage with active-model details. |
 | Planning duration | Refresh duration in milliseconds and phase evidence. |
@@ -67,9 +82,9 @@ Entity IDs depend on the entry name and registry history. Select your actual ent
 
 ## Reconfiguration and multiple EVs
 
-Use **Configure** for normal mapping and policy changes. The entry menu's **Reconfigure** flow specifically repairs a missing vehicle target-SOC mapping in older configurations.
+Use **Configure → Planner settings** for mapping and policy changes, and Configure vehicle options for profiles. Use **Settings → System → Repairs** for a missing legacy vehicle target-SOC mapping.
 
-Create one named planner per EV. Each has isolated entities, history, arming, and audit data; active EVs share household grid-capacity accounting. The same charger, thermostat, climate automation, or Enphase actuator cannot be controlled by multiple entries. Include `config_entry_id` in actions when multiple planners are loaded.
+Use one planner with [vehicle profiles](EV-Vehicles) for a shared charger. Separate chargers use separate entries with isolated history, arming and audit data; active chargers share household grid-capacity accounting. The same charger, thermostat, climate automation, or Enphase actuator cannot be controlled by multiple entries. Include `config_entry_id` in actions when multiple planners are loaded.
 
 ## Related pages
 

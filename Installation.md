@@ -2,18 +2,22 @@
 
 Use this page for installation, initial setup, updates, and removal. For migration from the older wiki's setup, see [Upgrading and Changes](Upgrading-and-Changes).
 
+This guide targets **1.4.0 preparation**. Its Home Assistant minimum takes effect with 1.4.0; check the [release notes](https://github.com/barneyonline/ha-energy-planner/releases) for the published version.
+
 ## Requirements and compatibility
 
 | Item | Supported configuration |
 | --- | --- |
-| Home Assistant minimum | `2026.6.0` |
-| Pinned validation baseline | `2026.9.0`; CI also covers `2026.8.2`, the minimum, and floating stable |
+| Home Assistant minimum | `2026.10.0` |
+| Pinned validation baseline | `2026.10.0`; CI also covers floating stable |
 | Current documented release | `1.0.0` |
 | Integration domain | `ha_energy_planner` |
 | Integration type / IoT class | `service` / `calculated` |
 | Multiple entries | Supported; use a unique planner name for each EV |
 
 Energy Planner reads existing Home Assistant entities and calls Home Assistant actions. Install and configure the integrations that provide your tariff forecasts, PV forecast, household consumption, battery SOC, and device controls first. Recorder must retain history for the measured household-load sensor. See [Energy Planning](Energy-Planning) for source requirements.
+
+Export-only operation needs an export-price forecast and mapped Export Limit control/readback; unrelated import, solar, consumption and battery inputs are optional. See [Enphase Export Limit](Enphase-Export-Limit).
 
 ## Install through HACS
 
@@ -39,7 +43,7 @@ The resulting directory is `<config>/custom_components/ha_energy_planner/`, cont
 
 The first dialog asks only for **Planner name**. Choose a unique name, such as **Family EV**, and submit. Then open the entry's **Configure** page to map inputs and policy in six collapsible sections.
 
-All entities belong to one Energy Planner device per entry. There are no separate Energy, Presence, or EV subentry buttons in the current interface.
+The entry has one planner device plus sibling vehicle devices for saved profiles. Open **Configure → Planner settings** for inputs and policy; **Add vehicle**, **Edit vehicle**, and **Remove vehicle** manage profiles. Source vehicle telemetry stays in its source integration.
 
 Enable the device-control switches for the areas you want to evaluate, keep **Automatic control** off, and follow [Setup and Configuration](Hub-and-Input-Setup). Planning and model learning can then be reviewed before device control is armed.
 
@@ -53,7 +57,7 @@ Enable the device-control switches for the areas you want to evaluate, keep **Au
 
 Previously active entries can retain Automatic control intent across restart, while recovery may keep Armed off. Configuration or model-contract changes can require fresh review evidence.
 
-If an old EV configuration cannot migrate because its target SOC is missing, use the entry menu → **Reconfigure** to repair **Vehicle target SOC**. Do not delete the entry or edit `.storage` to bypass migration.
+If an old EV configuration cannot migrate because its target SOC is missing, open **Settings → System → Repairs** and select the target entity. Repairs retries migration immediately and preserves settings and recovery data. Reconfigure also accepts the corrected target and directs you to Repairs. Enable disabled entries before repairing them; do not delete the entry or edit `.storage` to bypass migration.
 
 A file-only downgrade is not a supported rollback. Restore the complete matching pre-upgrade backup and integration version with control disabled, then verify devices.
 
@@ -66,6 +70,10 @@ A file-only downgrade is not a supported rollback. Restore the complete matching
 5. Restart Home Assistant if the integration files were removed.
 
 Entry deletion removes its model and audit storage only when ownership and reservations are resolved. Uncertain recovery evidence is retained with a log message. Other entries, source integrations, mapped helpers, and the shared legacy import archive are not deleted. See [retained data](Upgrading-and-Changes#storage-and-rollback) before removing leftover storage.
+
+## Release archives
+
+Published releases include a component ZIP and SHA-256 checksum after version validation and a packaged runtime smoke test. Maintainers can rebuild missing assets for an existing tag using the Release Assets workflow; see the [release checklist](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/release-checklist.md).
 
 ## Related pages
 

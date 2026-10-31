@@ -1,3 +1,5 @@
+<img src="images/banners/recovery-diagnostics.png" alt="Recovery Diagnostics — Understand blockers and restore control safely." width="1200">
+
 # Recovery diagnostics
 
 The **Recovery** sensor explains whether recovery is waiting for a valid consumption

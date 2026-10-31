@@ -1,4 +1,4 @@
-<img src="images/banners/enphase-and-ai.svg" alt="Enphase and AI banner" width="100%">
+<img src="images/banners/enphase-and-ai.png" alt="Enphase and AI — Battery profiles and on-demand explanations." width="1200">
 
 Use **Configure → Enphase** for profile control and **Configure → Safety and troubleshooting** for optional on-demand AI explanations.
 

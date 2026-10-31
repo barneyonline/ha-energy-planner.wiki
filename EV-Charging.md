@@ -1,4 +1,4 @@
-<img src="images/banners/ev-charging.svg" alt="EV Charging banner" width="100%">
+<img src="images/banners/ev-charging.png" alt="EV Charging — The right charge, at the right time." width="1200">
 
 Energy Planner schedules and controls charging directly through Home Assistant. A separate EV Smart Charging integration is no longer required. Use **Configure → Planner settings → EV charging** for shared charger mappings and policy. Use Configure vehicle options for tracked profiles.
 

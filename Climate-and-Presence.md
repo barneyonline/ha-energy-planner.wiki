@@ -1,4 +1,4 @@
-<img src="images/banners/climate-and-presence.svg" alt="Climate and Presence banner" width="100%">
+<img src="images/banners/climate-and-presence.png" alt="Climate and Presence — Comfort-aware planning for your home." width="1200">
 
 Use **Configure → Climate and presence** for thermostat, zone, presence, comfort, and manual-override settings. Climate and Presence are now sections of one planner entry, not separate devices.
 

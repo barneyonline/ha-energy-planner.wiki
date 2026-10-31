@@ -1,4 +1,4 @@
-<img src="images/banners/development.svg" alt="Development banner" width="100%">
+<img src="images/banners/development.png" alt="Development — Architecture, validation and contribution guides." width="1200">
 
 Use this page as a contributor map for the current integration. Run the commands below from the [integration repository](https://github.com/barneyonline/ha-energy-planner), not this separate wiki checkout. Read that repository's `AGENTS.md` before making source changes.
 
@@ -104,13 +104,24 @@ See [stable contracts](https://github.com/barneyonline/ha-energy-planner/blob/ma
 
 ## Wiki banners
 
-The wiki uses self-contained SVG banners with the integration's cyan-to-green branding. To update a title, subtitle, or topic icon, edit `scripts/generate_banners.py` in the **wiki repository**, then run:
+The wiki uses the approved **Planning Hub** artwork: a cyan glass planning calendar,
+connected energy symbols and a ceramic solar home. All 18 guides have individual
+1200 × 400 PNG banners. The README has light and dark variants of the same design.
+The canonical integration icon in `images/brand/energy-planner.svg` is unchanged.
+
+The shared artwork is in `images/artwork/planning-hub-dark.png`; editable titles
+and the renderer are in `scripts/generate-doc-banners.cjs`. From this wiki checkout:
 
 ```bash
-python3 scripts/generate_banners.py
+npm install --prefix /tmp/energy-planner-banner-tools --no-save --no-package-lock sharp@0.35.5
+NODE_PATH=/tmp/energy-planner-banner-tools/node_modules node scripts/generate-doc-banners.cjs
 ```
 
-The canonical logo is retained in `images/brand/energy-planner.svg`. Regenerate the whole set together and check the rendered result before committing. Existing banner filenames and wiki page URLs remain stable.
+Regenerate the whole set and inspect the images before committing. The renderer
+checks text widths and preserves existing headings, anchors and guide content.
+The wiki is a separate Git repository and needs its own commit and push.
+`images/social-preview-planning-hub.png` is the 1280 × 640 social artwork;
+GitHub's repository social preview must be uploaded separately in Settings.
 
 ## Documentation and release evidence
 

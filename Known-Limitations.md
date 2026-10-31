@@ -1,3 +1,5 @@
+<img src="images/banners/known-limitations.png" alt="Known Limitations — Requirements, boundaries and evidence limits." width="1200">
+
 # Known limitations
 
 - Tariff and PV forecasts must come from other Home Assistant integrations. Energy Planner does not fetch forecasts directly.

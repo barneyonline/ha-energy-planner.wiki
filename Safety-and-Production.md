@@ -1,4 +1,4 @@
-<img src="images/banners/safety-and-production.svg" alt="Safety and Production banner" width="100%">
+<img src="images/banners/safety-and-production.png" alt="Safety and Production — Review, arm, pause and recover safely." width="1200">
 
 Use **Automatic control**, the individual device-control switches, **Armed**, and **Mode** to operate the current integration. The old Enabled and Dry run switches are retired; review planning is the normal way to validate behavior before enabling automatic control.
 

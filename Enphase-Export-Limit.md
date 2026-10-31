@@ -1,3 +1,5 @@
+<img src="images/banners/enphase-export-limit.png" alt="Enphase Export Limit — Independent, tariff-aware export control." width="1200">
+
 # Enphase Export Limit control
 
 ## Setup and independent control

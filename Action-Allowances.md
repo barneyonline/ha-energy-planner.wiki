@@ -1,3 +1,5 @@
+<img src="images/banners/action-allowances.png" alt="Action Allowances — Rolling limits and resuming climate planning." width="1200">
+
 # Action allowances and resuming climate planning
 
 Action limits apply over a rolling 24-hour window. Applied and dispatched failed device attempts count; locally rejected EV commands do not count; no-change outcomes and climate restoration do not. Stopping an automation that is enabled or still running counts, while repeating suppression on an idle, already-disabled automation does not. A compact persisted attempt ledger retains allowance usage even when the presentation audit rotates. Diagnostics expose each asset's limit, used and remaining actions, next expiry, and when allowance becomes available after exhaustion. Zero means unlimited. Existing installations migrate the retained audit evidence on reload.

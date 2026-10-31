@@ -1,4 +1,4 @@
-<img src="images/banners/energy-planning.svg" alt="Energy Planning banner" width="100%">
+<img src="images/banners/energy-planning.png" alt="Energy Planning — Tariffs, solar, load forecasts and battery reserves." width="1200">
 
 Use **Configure → Energy, battery, grid, and data** to map forecasts, measured household demand, battery SOC, and safety limits. Current versions use a built-in deterministic planner and Recorder-trained load model. HAEO and HAFO support was removed in 0.9.3.
 

@@ -1,4 +1,4 @@
-<img src="images/banners/troubleshooting.svg" alt="Troubleshooting banner" width="100%">
+<img src="images/banners/troubleshooting.png" alt="Troubleshooting — Understand the evidence. Find the next step." width="1200">
 
 Start with **Current state**, **Next actions**, **Plan health**, **Load forecast coverage score**, and `ha_energy_planner.run_preflight`. Entity IDs depend on the planner name and registry history; use your actual entities.
 

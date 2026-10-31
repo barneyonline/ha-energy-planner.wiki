@@ -1,4 +1,4 @@
-<img src="images/banners/home.svg" alt="Energy Planner Home Assistant banner" width="100%">
+<img src="images/banners/home.png" alt="Energy Planner — Smart energy planning for Home Assistant" width="1200">
 
 Energy Planner coordinates tariffs, solar, household load, battery reserves, EV charging, climate comfort, Enphase profiles and Export Limit through existing Home Assistant entities and actions.
 

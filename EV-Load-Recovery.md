@@ -1,3 +1,5 @@
+<img src="images/banners/ev-load-recovery.png" alt="EV Load Recovery — Charging through bounded consumption outages." width="1200">
+
 # EV charging during consumption outages
 
 A quality-approved load model can bridge a known household-consumption outage for the

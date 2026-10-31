@@ -1,4 +1,4 @@
-<img src="images/banners/upgrading-and-changes.svg" alt="Upgrading and Changes banner" width="100%">
+<img src="images/banners/upgrading-and-changes.png" alt="Upgrading and Changes — Release changes and migration guidance." width="1200">
 
 The previous wiki revision covered **v1.0.0**. These guides now include the operator detail moved from the README for **v1.4.0 preparation**, based on main commit [`8916078`](https://github.com/barneyonline/ha-energy-planner/commit/8916078). Publication is tracked in [Releases](https://github.com/barneyonline/ha-energy-planner/releases).
 

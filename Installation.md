@@ -1,4 +1,4 @@
-<img src="images/banners/installation.svg" alt="Installation banner" width="100%">
+<img src="images/banners/installation.png" alt="Installation — Install, update and connect to Home Assistant." width="1200">
 
 Use this page for installation, initial setup, updates, and removal. For migration from the older wiki's setup, see [Upgrading and Changes](Upgrading-and-Changes).
 

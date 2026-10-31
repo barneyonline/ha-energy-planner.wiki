@@ -1,4 +1,4 @@
-<img src="images/banners/hub-and-input-setup.svg" alt="Setup and Configuration banner" width="100%">
+<img src="images/banners/hub-and-input-setup.png" alt="Setup and Configuration — Your inputs, devices and planning preferences." width="1200">
 
 Create a named planner, then use **Configure** to manage its inputs and policy. The page name is retained for existing links; the planner and tracked vehicles are sibling devices rather than a Planner Hub with planning-area subentries.
 

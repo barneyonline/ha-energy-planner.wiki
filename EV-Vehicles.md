@@ -1,3 +1,5 @@
+<img src="images/banners/ev-vehicles.png" alt="EV Vehicles — Multiple cars sharing one charger." width="1200">
+
 # Multiple cars sharing one charger
 
 ## Shared charger and vehicle setup

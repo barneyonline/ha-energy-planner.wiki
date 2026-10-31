@@ -1,3 +1,5 @@
+<img src="images/banners/plan-calendar.png" alt="Plan Calendar — Upcoming plans and confirmed activity." width="1200">
+
 # Plan calendar and confirmed history
 
 Running calendar entries use the charging sensor's confirmed state-change time or the persisted confirmed climate phase start. Their identity and start stay stable across replans while the forecast end can change. Future windows remain planned times. Unknown/unavailable feedback and unconfirmed climate ownership do not claim an actual start; EV energy estimates describe the remaining planned window. A real EV stop/restart or a new climate phase gets a new start.

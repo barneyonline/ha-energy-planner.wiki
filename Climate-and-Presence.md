@@ -20,11 +20,11 @@ Open **Configure → Planner settings → Climate and presence**. After mapping 
 Map only zones and automations this planner should own. An actuator already controlled by another Energy Planner entry cannot be selected again.
 
 <details>
-<summary>Example: thermostat, weather, automation, and zone mappings</summary>
+<summary>Indoor humidity, Daikin thermostat and measured power</summary>
 
-<img src="images/climate-settings.png" alt="Climate settings mapping a Daikin thermostat, measured power, hourly weather, climate automations, and a zone" width="588">
+<img src="images/climate-settings.jpg" alt="Indoor humidity, Daikin thermostat and measured power" width="580">
 
-*Example mappings for one installation. The remaining zones, scheduler guard pair, comfort helpers, and policy settings continue below the captured area.*
+*Open **Climate rooms and airflow** separately to review zone mappings.*
 
 </details>
 
@@ -49,6 +49,13 @@ Choose **Shared**, **Synchronised targets** or **Independent** under **Zone cont
 For tariff preconditioning with unpaired switches and thermostats, the planner preserves airflow and leaves closed rooms off. It saves targets only from active thermostats in the same mode. When a running Daikin needs another paired room, both planning modes check its saved target and wait for head and room feedback. Release restores only settings still under planner control.
 
 For **Deterministic preconditioning timing**, choose **Adaptive** to use learned room rates with the base lead as fallback, **Fixed** to use the base lead, or **Off** to disable tariff preparation. AI planning can compare deeper and shallower preparation. Check actual room temperatures and device feedback to confirm the result.
+
+<details>
+<summary>Climate rooms, zone entities and verified airflow sets</summary>
+
+<img src="images/climate-rooms.jpg" alt="Climate rooms, zone entities and verified airflow sets" width="580">
+
+</details>
 
 ## Manual override and scheduler guards
 

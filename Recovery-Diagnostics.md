@@ -4,6 +4,13 @@
 
 Check **Recovery** when **Mode** shows **Recovering** or **Active (Partial)**. It lists pending areas, affected entities, elapsed time, AI schedule status and [temporary overrides](Safety-and-Production#force-active). Ready areas can resume separately.
 
+<details>
+<summary>Recovery history showing automatic control resuming</summary>
+
+<img src="images/recovery.jpg" alt="Recovery history showing automatic control resuming" width="580">
+
+</details>
+
 For a consumption outage, compare the source timestamp, sample age and required advance. A numeric state can still be stale. Once the required pair of readings is accepted, check the remaining plan issues.
 
 For AI scheduling, export diagnostics to compare recent decision changes with execution outcomes. A proposed window alone does not confirm a device command.

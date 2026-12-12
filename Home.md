@@ -50,9 +50,9 @@ Create a named planner, then open **Configure**. Each entry has a planner device
 
 Upcoming plan windows and summaries omit disabled areas; confirmed [calendar history](Plan-Calendar) remains available. Review mode generates plans without acquiring device control; restoration of previously owned devices can still occur.
 
-<img src="images/planner-overview.png" alt="Energy Planner device page showing control switches, Armed as Running, Mode as Active, and current and next device states" width="100%">
+<img src="images/planner-overview.jpg" alt="Energy Planner device page showing control switches, Armed as Running, Mode as Active, and current and next device states" width="100%">
 
-*Example of an active installation with Climate and EV control enabled and Enphase control disabled. Screenshots in this wiki show one installation's selected entities, settings, and live state; they are not first-run defaults.*
+*Climate, EV and Enphase Export Limit control are enabled here. Enphase Profile control is off. These examples show one installation running Energy Planner 1.9.0. Your settings and live state may differ.*
 
 ## Home Assistant actions
 

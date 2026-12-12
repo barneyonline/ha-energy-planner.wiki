@@ -18,6 +18,20 @@ Other options appear directly under **Configure**.
 - **Climate rooms and airflow** appears after you map zones. Set up room sensors, pairs and verified safe open sets here.
 - **Advanced settings** covers priorities, equipment overrides and action limits. Some timing, cost and confidence fields appear only if previously customised.
 
+<details>
+<summary>Configure menu with tracked vehicles</summary>
+
+<img src="images/configuration-overview.jpg" alt="Configure menu with tracked vehicles" width="580">
+
+</details>
+
+<details>
+<summary>Five sections in Planner settings</summary>
+
+<img src="images/planner-settings.jpg" alt="Five sections in Planner settings" width="580">
+
+</details>
+
 **Automatic control** records the operator's request for active control. **Armed** is the actual command-authority gate; unsafe or incomplete evidence keeps it off even when automatic-control intent is retained.
 
 EV charging uses one **EV charger control** switch (or an `input_boolean` helper) for both on and off commands. Separate start/stop controls and button commands are no longer supported. Reloading removes those old mappings while preserving the mapped charger switch and recovery evidence. If only separate controls were configured, select a stateful charger control in **Configure → Planner settings** before enabling EV control. Saved ownership remains pending when its original charger control is missing or cannot be confirmed off.
@@ -61,9 +75,9 @@ Entity IDs depend on the entry name and registry history. Select your actual ent
 
 ### Plan calendar example
 
-<img src="images/plan-calendar.png" alt="Home Assistant Plan calendar in list view showing a Climate: Release climate control event" width="560">
+<img src="images/plan-calendar.jpg" alt="Home Assistant Plan calendar in list view showing a Climate: Release climate control event" width="560">
 
-*This example shows a climate release action in calendar list view. Your events depend on enabled control areas and the current plan. EV charging windows appear when charging slots are allocated.*
+*The list shows planned Export Limit, pre-cooling and climate release actions. A planned event does not confirm that a device acted. Your events depend on enabled control areas and the current plan. EV charging windows appear when charging slots are allocated.*
 
 ## Input selection rules
 

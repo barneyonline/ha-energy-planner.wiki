@@ -29,6 +29,13 @@ Target SOC is read from the mapped vehicle target, including a read-only percent
 
 One planner manages a shared charger with [tracked vehicle profiles](EV-Vehicles). Separate chargers use separate entries; their live grid reservations are coordinated across the household.
 
+<details>
+<summary>Charger power, energy and current inputs</summary>
+
+<img src="images/ev-inputs.jpg" alt="Charger power, energy and current inputs" width="580">
+
+</details>
+
 ## Ready-by and least-cost scheduling
 
 The default ready-by time is **07:00**, interpreted in Home Assistant's timezone, including daylight-saving transitions. Change it in the dedicated vehicle or tracked profile or persist a new value with:
@@ -55,6 +62,13 @@ The planner compares import costs and lost export credits. It may wait for a che
 Set **Maximum import price** to reveal **Price and departure policy**. Leave the price blank for no cap. Zero sets a real cap of zero.
 
 **Departure priority** uses normal-price slots first. Charging above the normal cap requires both an **Emergency import price ceiling** and a positive **Maximum extra cost per plug-in session**. Existing hard caps carry forward on upgrade.
+
+<details>
+<summary>Charger control, adaptive charging and price limits</summary>
+
+<img src="images/ev-charging-policy.jpg" alt="Charger control, adaptive charging and price limits" width="580">
+
+</details>
 
 ## Opportunistic and daylight charging
 

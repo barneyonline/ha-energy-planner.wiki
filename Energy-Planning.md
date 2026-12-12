@@ -19,11 +19,11 @@ Open **Configure → Planner settings → Energy, grid and battery**. The built-
 Solar forecasts still come from another integration. The built-in load model does not replace the external PV forecast.
 
 <details>
-<summary>Example: tariff, solar, and household-load mappings</summary>
+<summary>Amber tariffs, household consumption and observed solar power</summary>
 
-<img src="images/energy-inputs.png" alt="Energy input settings mapping Amber Express import and export prices, Solcast Forecast Today and Tomorrow, and measured household consumption" width="588">
+<img src="images/energy-inputs.jpg" alt="Amber tariffs, household consumption and observed solar power" width="580">
 
-*This installation uses Amber Express, Solcast, and a measured consumption sensor from Enphase Cloud. Select equivalent entities from your own integrations; additional fields continue below the captured area.*
+*This example uses Amber Express for prices and Enphase Cloud for power. Map forecast sources further down the form.*
 
 </details>
 

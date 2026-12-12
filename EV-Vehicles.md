@@ -6,6 +6,13 @@
 
 Configure **EV connected entity**, **EV charging state entity** and **EV charger control** in **Configure → Planner settings → Charger and charging policy**. Then use **Configure → Add vehicle** for each car. Each profile requires its own charging-port sensor, home-presence entity, SOC sensor and target-SOC sensor, plus a ready-by time. Vehicle charging power is optional; leave it blank to inherit the shared charger power. BMW CarData `CONNECTED` / `DISCONNECTED` and location `home` are supported. A home binary sensor may report `on` / `off`. Target SOC is read only: there is no configured target or target fallback.
 
+<details>
+<summary>Add a tracked vehicle and map its sensors</summary>
+
+<img src="images/tracked-vehicle.jpg" alt="Add a tracked vehicle and map its sensors" width="580">
+
+</details>
+
 ## Automatic and manual vehicle selection
 
 The **EV vehicle** selector offers **Auto**, each vehicle name, and **Manual — no tracked charging**. Auto requires the home charger to be plugged in and exactly one vehicle to be connected at home; another vehicle with missing evidence must be ruled out before identification. **Active EV vehicle** shows the result, with the detection reason in its attributes. Manual vehicle selection overrides identity detection but still requires a plugged-in charger and valid SOC/target readings.

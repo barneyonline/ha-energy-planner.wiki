@@ -39,6 +39,13 @@ In **Review**, inspect the proposed windows in **Plan** and validation results i
 
 With steady inputs the default interval is 15 minutes. Material changes or **Replan** can request an earlier update after the minimum interval (default 5 minutes). Adjust it under **Advanced settings → Safety and troubleshooting**. Shorter intervals can increase provider costs.
 
+<details>
+<summary>AI Task provider, fallback notifications and decision source</summary>
+
+<img src="images/ai-decision-source.jpg" alt="AI Task provider, fallback notifications and decision source" width="580">
+
+</details>
+
 ## Explain behavior and limits
 
 Explain is **on demand**. Automatic background advice and the old AI enabled switch are removed. Each press produces a Home Assistant notification, including pending, not-ready, rate-limited, accepted, rejected, or failed outcomes. Calls are rate-limited, with a **five-minute minimum interval**.

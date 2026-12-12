@@ -8,7 +8,7 @@ Use **Automatic control**, the individual device-control switches, **Armed**, an
 2. Enable **Climate control**, **EV control**, **Enphase Profile control** or **Enphase Export Limit control** for the areas you intend to evaluate. All are off by default.
 3. Leave **Automatic control** off.
 4. Review **Current state**, **Next actions**, **Plan health**, model coverage, and the **Plan** calendar across household conditions.
-5. Allow at least **three healthy review cycles** with current configuration evidence and, for forecast-dependent control, a usable load model. Export-only review uses its own [tariff and feedback requirements](Enphase-Export-Limit).
+5. Allow **one healthy review cycle** with current configuration evidence and, for forecast-dependent control, a usable load model. Export-only review uses its own [tariff and feedback requirements](Enphase-Export-Limit).
 6. Run `ha_energy_planner.run_preflight` and resolve its blocking checks.
 7. Turn on **Automatic control** when the plan and mapped device behavior are understood.
 
@@ -24,7 +24,9 @@ Review planning does not acquire device control, but releasing previously owned 
 | Armed | Effective authority to issue commands, subject to each action's runtime checks. |
 | Mode: `review` | Reviewing plans without effective active control. |
 | Mode: `recovery` | Automatic-control startup recovery is in progress. |
-| Mode: `active` | Effective automatic control is active. |
+| Mode: `active` | Automatic control is active. |
+| `active_partial` | Some areas are active. Check **Recovery** for the others. |
+| `recovery_forced`, `active_forced`, `active_forced_partial` | Temporary Force Active exceptions are in effect. |
 
 Normal commands require current safe evidence, relevant device control enabled, effective arming, no applicable pause/override, usable controls and feedback, and hard constraints rechecked immediately before execution. New ownership also requires a confirmed durable storage write before sending commands.
 
@@ -69,11 +71,13 @@ Restoration retains unresolved ownership until it is confirmed. A service timeou
 
 ## Restart and recovery
 
-Previously active installations retain Automatic control intent across Home Assistant restart. Eligible entries can resume Armed immediately under the existing runtime gates, with a **ten-minute startup safety grace** beginning when Home Assistant reaches `RUNNING`.
+Leave **Automatic control** on. After startup each area resumes when its inputs and a fresh safe plan are ready. **Recovery** lists pending areas, missing readings and AI schedule status. The planner retries on input changes and every 30 seconds. After 30 minutes it warns and keeps trying.
 
-If validation is unsafe at the deadline, the planner disarms and restores devices while retaining the Automatic control request. Recovery retries at bounded intervals, requires **three consecutive healthy checks**, and resets progress after an unhealthy check. Unexpected recovery failures back off **30 seconds**. A temporary pause that blocks all enabled areas can retain a recovery handoff and resume after the pause clears.
+## Force Active
 
-An operator stop, changed configuration, or explicit arm/disarm supersedes the old recovery attempt. Whole-system shutdown preserves ownership and EV reservations; reload/removal attempts restoration and drains old work before teardown. Do not toggle Automatic control merely to clear a Recovery label; inspect its evidence first.
+**Configuration → Force Active** turns on **Automatic control**. Eligible areas can temporarily use shorter forecasts and relax confidence, Recorder history, EV scheduling dwell and Enphase profile hold requirements. Manual overrides, fresh required inputs, equipment limits, command limits, confirmations and AI schedule validation still apply.
+
+Each area returns to normal checks when ready. Turn off **Automatic control** to cancel. Restarting, reloading or changing planning configuration also clears the override.
 
 ## Storage and command failures
 
@@ -83,11 +87,11 @@ Restoration remains available when saving fails. Disarming restores planner-owne
 
 Device-service dispatch, including restoration, has a **30-second deadline**. Unconfirmed commands retain ownership and capacity evidence rather than assuming success or rollback. EV feedback confirmation has separate timeout/retry settings; see [EV Charging](EV-Charging#confirmation-plug-in-auto-start-and-recovery).
 
-## Advanced controls and safety bypass
+## Advanced controls
 
 Advanced replan, safety-check, arm/disarm, and resume buttons are disabled by default in the entity registry. Enable them if needed or use the actions below. Manual arming still requires current preflight and reviewed evidence; changed policy/mappings can invalidate that evidence.
 
-**Configure → Safety and troubleshooting → Bypass safety gates** is off by default. It waives the household-load 90% coverage threshold and production preflight/review requirements for arming, reducing protection. Device selection, command execution, service errors, and feedback confirmation remain enforced. Leave it off for normal operation and fix the reported source problem.
+The old safety bypass was removed. Entries that used it return to **Review**. Resolve the preflight blockers before enabling **Automatic control** again.
 
 Notification controls do not weaken safety gates. Repeated actionable alerts are deduplicated, and startup alerts wait until Home Assistant is running. Explicit safety-check button presses still report success or failure.
 

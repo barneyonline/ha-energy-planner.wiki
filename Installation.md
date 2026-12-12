@@ -2,22 +2,25 @@
 
 Use this page for installation, initial setup, updates, and removal. For migration from the older wiki's setup, see [Upgrading and Changes](Upgrading-and-Changes).
 
-This guide targets **1.4.0 preparation**. Its Home Assistant minimum takes effect with 1.4.0; check the [release notes](https://github.com/barneyonline/ha-energy-planner/releases) for the published version.
-
 ## Requirements and compatibility
 
 | Item | Supported configuration |
 | --- | --- |
-| Home Assistant minimum | `2026.10.0` |
-| Pinned validation baseline | `2026.10.0`; CI also covers floating stable |
-| Current documented release | `1.0.0` |
+| Home Assistant minimum | `2026.12.0` |
+| Pinned validation baseline | `2026.12.0`; CI also covers floating stable |
+| Current documented release | [v1.9.1](https://github.com/barneyonline/ha-energy-planner/releases/tag/v1.9.1) |
 | Integration domain | `ha_energy_planner` |
 | Integration type / IoT class | `service` / `calculated` |
-| Multiple entries | Supported; use a unique planner name for each EV |
+| Multiple entries | Supported; use a unique planner name for each entry |
 
 Energy Planner reads existing Home Assistant entities and calls Home Assistant actions. Install and configure the integrations that provide your tariff forecasts, PV forecast, household consumption, battery SOC, and device controls first. Recorder must retain history for the measured household-load sensor. See [Energy Planning](Energy-Planning) for source requirements.
 
 Export-only operation needs an export-price forecast and mapped Export Limit control/readback; unrelated import, solar, consumption and battery inputs are optional. See [Enphase Export Limit](Enphase-Export-Limit).
+
+## Install through Marketplace
+
+1. [Open Energy Planner in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=barneyonline&repository=ha-energy-planner&category=integration). If missing, open **Settings → Marketplace → Add from link** and enter `barneyonline/ha-energy-planner`. Connect GitHub if prompted.
+2. Select **Install** and restart if prompted. Complete setup or open **Settings → Devices & services → Add integration → Energy Planner**.
 
 ## Install through HACS
 
@@ -41,9 +44,7 @@ The resulting directory is `<config>/custom_components/ha_energy_planner/`, cont
 
 ## Initial setup
 
-The first dialog asks only for **Planner name**. Choose a unique name, such as **Family EV**, and submit. Then open the entry's **Configure** page to map inputs and policy in six collapsible sections.
-
-The entry has one planner device plus sibling vehicle devices for saved profiles. Open **Configure → Planner settings** for inputs and policy; **Add vehicle**, **Edit vehicle**, and **Remove vehicle** manage profiles. Source vehicle telemetry stays in its source integration.
+Choose a unique **Planner name**, then open **Configure → Planner settings**. Use **Dedicated vehicle** for one car or **Add vehicle** for each car sharing a charger. See [Setup and Configuration](Hub-and-Input-Setup) for room and advanced options.
 
 Enable the device-control switches for the areas you want to evaluate, keep **Automatic control** off, and follow [Setup and Configuration](Hub-and-Input-Setup). Planning and model learning can then be reviewed before device control is armed.
 
@@ -51,7 +52,7 @@ Enable the device-control switches for the areas you want to evaluate, keep **Au
 
 1. Back up Home Assistant, including integration storage, config entries, and entity/device registries. Record the installed integration version.
 2. Read the [release notes](https://github.com/barneyonline/ha-energy-planner/releases) and [upgrade guide](Upgrading-and-Changes).
-3. Update in HACS, or replace the integration directory for a manual installation.
+3. Update through Marketplace or HACS, or replace the integration directory for a manual installation.
 4. Restart Home Assistant.
 5. Confirm mappings, entity IDs, control intent, and device feedback. Review **Current state**, **Next actions**, and the safety-check result.
 
@@ -66,7 +67,7 @@ A file-only downgrade is not a supported rollback. Restore the complete matching
 1. Turn off **Automatic control** and the individual device-control switches.
 2. Run **Restore safe state** and verify EV, Enphase, thermostat, zones, and automation feedback.
 3. Delete the entry from **Settings → Devices & services → Energy Planner**.
-4. Remove the integration through HACS, or delete its integration directory for a manual install.
+4. Remove the integration through Marketplace or HACS, or delete its integration directory for a manual install.
 5. Restart Home Assistant if the integration files were removed.
 
 Entry deletion removes its model and audit storage only when ownership and reservations are resolved. Uncertain recovery evidence is retained with a log message. Other entries, source integrations, mapped helpers, and the shared legacy import archive are not deleted. See [retained data](Upgrading-and-Changes#storage-and-rollback) before removing leftover storage.

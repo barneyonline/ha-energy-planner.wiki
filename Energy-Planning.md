@@ -1,6 +1,6 @@
 <img src="images/banners/energy-planning.png" alt="Energy Planning — Tariffs, solar, load forecasts and battery reserves." width="1200">
 
-Use **Configure → Energy, battery, grid, and data** to map forecasts, measured household demand, battery SOC, and safety limits. Current versions use a built-in deterministic planner and Recorder-trained load model. HAEO and HAFO support was removed in 0.9.3.
+Open **Configure → Planner settings → Energy, grid and battery**. The built-in load model learns from Recorder history. [Scheduled AI planning](Enphase-and-AI#ai-setup) can also use live power readings.
 
 ## Input fields
 
@@ -8,8 +8,9 @@ Use **Configure → Energy, battery, grid, and data** to map forecasts, measured
 | --- | --- | --- |
 | Amber import price sensor | Current and forecast price sensor in $/kWh, AUD/kWh, c/kWh, or compatible units | Needs timestamped forecast coverage; a current price alone is insufficient for a safe full-horizon plan. |
 | Amber export price sensor | Current and forecast feed-in price sensor | Used to value export and the opportunity cost of consuming solar locally. |
-| PV forecast sensor | External power or energy forecast | For Solcast choose **Forecast Today**, not **Peak Forecast Today**. |
-| Second PV forecast sensor | Optional continuation forecast | For Solcast choose **Forecast Tomorrow**, distinct from the primary sensor, with timezone-aware timestamps. Leave empty if the primary already covers the horizon. |
+| PV forecast sources | Up to two ordered forecasts | For Solcast select **Forecast Today**, then **Forecast Tomorrow** if needed. Avoid **Peak Forecast Today**. |
+| Net grid power sensor | Optional signed power for AI | Positive for import, negative for export. |
+| Net battery power sensor | Optional signed power for AI | Positive for discharge, negative for charging. |
 | Household load sensor | Measured gross whole-home consumption in W, kW, or MW | Required for built-in training; Recorder must retain its history. |
 | Battery SOC sensor | Percentage sensor | Used with configured battery reserve, capacity, efficiency, and power limits. |
 | Grid carbon intensity forecast sensor | Optional gCO₂/kWh or kgCO₂/kWh sensor | Enables carbon-aware ranking; leave empty if unavailable. |
@@ -40,7 +41,7 @@ Review these diagnostic entities:
 - **Load forecast coverage score**: the latest evaluated training coverage; attributes distinguish the latest attempt from a retained active model.
 - **Plan health** and **Next actions**: source problems, coverage, and corrective steps.
 
-Models aged **24–72 hours** are visibly degraded with reduced load confidence. Learning, stale, and failed models block forecast-dependent control under normal safety settings. Fix the source or history problem and allow training to complete; the default-off safety bypass is not a substitute for a usable model.
+Models aged **24–72 hours** are visibly degraded with reduced load confidence. Learning, stale, and failed models block forecast-dependent control under normal safety settings. Fix the source or history problem and allow training to complete.
 
 ## Brief household-load outages
 
@@ -50,7 +51,7 @@ See [EV charging during consumption outages](EV-Load-Recovery) for the 1 kW marg
 
 ## Forecast horizon and data quality
 
-The default planning horizon is **12 hours** at **5-minute** intervals. Configure both in **Planning and priorities**. Existing longer horizons are retained on upgrade; verify that the actual forecast series supports them.
+The default planning horizon is **12 hours** at **5-minute** intervals. Existing custom values remain editable under **Advanced settings → Planning and priorities**. Check forecast coverage before extending the horizon.
 
 Continuous usable coverage is classified as:
 

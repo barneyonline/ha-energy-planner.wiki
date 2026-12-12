@@ -1,8 +1,13 @@
 <img src="images/banners/upgrading-and-changes.png" alt="Upgrading and Changes — Release changes and migration guidance." width="1200">
 
-The previous wiki revision covered **v1.0.0**. These guides now include the operator detail moved from the README for **v1.4.0 preparation**, based on main commit [`8916078`](https://github.com/barneyonline/ha-energy-planner/commit/8916078). Publication is tracked in [Releases](https://github.com/barneyonline/ha-energy-planner/releases).
+## Upgrading to v1.9.1
 
-The guides describe current behavior. The table below explains the significant transitions; intermediate features that were subsequently retired are not current setup instructions.
+Back up Home Assistant and upgrade to **2026.12.0 or newer** before installing [v1.9.1](https://github.com/barneyonline/ha-energy-planner/releases/tag/v1.9.1).
+
+- Existing mappings, vehicle IDs, custom tuning and actions carry forward. See the [new settings layout](Hub-and-Input-Setup).
+- Entries that used the retired safety bypass return to **Review**. Resolve preflight issues before enabling **Automatic control**.
+- [AI scheduling](Enphase-and-AI#ai-setup) is optional. Existing decision sources are preserved. If none was saved, planning stays deterministic.
+- Check **Recovery** for pending areas and temporary [Force Active](Safety-and-Production#force-active) exceptions. If automations read **Mode**, account for partial and forced states.
 
 ## What changed
 
@@ -19,8 +24,6 @@ The guides describe current behavior. The table below explains the significant t
 
 Since v1.0: tracked vehicle profiles, persistent confirmed calendar history, configurable action allowances, guarded load-outage recovery, independent Export Limit control, delayed Daikin feedback reconciliation, scheduler guard leases and per-zone temperature/adaptive learning are documented in their current guides.
 
-**v1.4.0 requires Home Assistant 2026.10.0 or newer.** Upgrade Home Assistant first, back up configuration and integration storage, then review control intent and device feedback after restarting. Legacy missing-target Repairs now retry migration directly; restart-only compatibility paths are removed. Confirmed Export Limit baseline restorations now appear once in calendar history; older omitted restorations cannot be reconstructed.
-
 See the [complete changelog](https://github.com/barneyonline/ha-energy-planner/blob/main/CHANGELOG.md).
 
 ## Replace old setup instructions
@@ -31,13 +34,13 @@ See the [complete changelog](https://github.com/barneyonline/ha-energy-planner/b
 | Enabled and Dry run switches | Review with Automatic control off; enable selected device-control switches, then use guarded Automatic control. |
 | Production readiness / Dry-run comparison / per-area plan and state sensors | Armed, Mode, Current state, Next actions, Plan calendar, diagnostics, and safety-check response. |
 | External baseline-load forecast, HAFO, HAEO, `haeo.optimize` | Measured gross household power plus Recorder-trained built-in forecasting and deterministic planning. |
-| Template combining Solcast Today/Tomorrow solely for horizon coverage | Map Forecast Today and Second PV forecast / Forecast Tomorrow directly. |
+| Template combining Solcast Today/Tomorrow solely for horizon coverage | Select **Forecast Today** then **Forecast Tomorrow** under **PV forecast sources**. |
 | EV Smart Charging scheduling dependency | Native charging policy and direct charger controls. |
 | Fallback Target SOC, Minimum/Maximum EV SOC, native Target SOC entity, `set_ev_target_soc` | Required live Vehicle target SOC mapping. Change the target at its source. |
 | Native Ready by, opportunistic controls, duplicate Keep charger on switch | EV charging settings; `set_ev_ready_by` remains available. |
 | Manual EV Start/Stop charging and one-hour/four-hour pause buttons | Current control switches, safe-state restoration, and bounded pause/resume actions. |
-| Precondition configured zones only | Synchronise configured zone temperatures; main target is always set and confirmed first. |
-| AI enabled and background advice | Optional AI Task mapping and on-demand Explain. |
+| Precondition configured zones only | Review [Zone control and room mappings](Climate-and-Presence#main-thermostat-and-zones). |
+| AI enabled and background advice | On-demand Explain and a separate choice of deterministic or scheduled AI planning. |
 
 Older entity registry entries may be intentionally removed; update dashboards and automations to use the current surfaces. Use actual entity IDs from your entry, not old `system_*` examples.
 
@@ -65,11 +68,9 @@ Deletion cleans resolved per-entry model/audit storage. Uncertain or malformed r
 
 Live entity unique IDs and service names are compatibility contracts within 1.x. Existing valid service fields/results remain compatible; removing behavior requires a documented replacement and deprecation path before the next major version.
 
-Automate **Mode** values (`review`, `recovery`, `active`), control intent, and Armed authority. Generated English summaries, calendar text, diagnostic attributes, timings, and Store internals can change.
+**Mode** can report `review`, `recovery`, `active`, `active_partial`, `recovery_forced`, `active_forced` or `active_forced_partial`. Use [Armed and the relevant controls](Safety-and-Production#intent-authority-and-mode) when checking authority.
 
 ## Review sources
-
-This refresh maps the detailed README at main commit `8916078` into the existing wiki, updates conflicting v1.0 instructions, and includes the pending 1.4.0 changelog. Action examples are checked against the current service definitions. Source policies and validation evidence remain linked below.
 
 - [Reviewed README](https://github.com/barneyonline/ha-energy-planner/blob/main/README.md)
 - [Stable setup, upgrade, and interface contracts](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/stable-release.md)

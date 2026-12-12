@@ -2,17 +2,11 @@
 
 # Recovery diagnostics
 
-The **Recovery** sensor explains whether recovery is waiting for a valid consumption
-reading, a newer sample, a second advancing sample, a healthy plan, or startup safety
-validation. Attributes include the source entity and displayed reading, source sample
-timestamp and age, configured maximum sample age, first sample timestamp and age,
-required sample advance and pairing window, outage start, plan issues, and startup
-check progress and retry interval. The 30-second retry interval is reported only during
-active validation/recovery; startup grace uses its displayed deadline. Once the source
-samples have been accepted, remaining plan blockers are reported without treating
-the accepted pair as a new consumption outage. Ages are evaluated on coordinator updates. A visible
-numeric consumption reading does not by itself prove recovery, and a completed startup
-recovery does not guarantee that all later inputs remain healthy.
+Check **Recovery** when **Mode** shows **Recovering** or **Active (Partial)**. It lists pending areas, affected entities, elapsed time, AI schedule status and [temporary overrides](Safety-and-Production#force-active). Ready areas can resume separately.
+
+For a consumption outage, compare the source timestamp, sample age and required advance. A numeric state can still be stale. Once the required pair of readings is accepted, check the remaining plan issues.
+
+For AI scheduling, export diagnostics to compare recent decision changes with execution outcomes. A proposed window alone does not confirm a device command.
 
 The **Charge now (1 hour)**, **Stop charge now**, and **Resume climate planning**
 buttons are removed, including existing entity-registry entries on upgrade. Their
@@ -33,7 +27,7 @@ Until Home Assistant is running, unattributed main-climate and configured-zone u
 
 ## Startup warm-up
 
-Fallback notifications and automatic-control startup validation wait up to 30 minutes for upstream integrations. Unsafe actions remain blocked immediately. All device service targets (including EV, Enphase, climate and helper entities) are checked immediately before dispatch. Missing or unavailable targets wait for recovery; unknown controls also wait, except buttons that have never been pressed. Weather forecasts are requested only when the configured weather entity is available (unknown current conditions still allow forecasts); any cached fallback remains subject to its freshness limit.
+Startup validation retries on input changes and every 30 seconds. After 30 minutes the planner warns and continues retrying. Unsafe actions remain blocked immediately. All device service targets (including EV, Enphase, climate and helper entities) are checked immediately before dispatch. Missing or unavailable targets wait for recovery; unknown controls also wait, except buttons that have never been pressed. Weather forecasts are requested only when the configured weather entity is available (unknown current conditions still allow forecasts); any cached fallback remains subject to its freshness limit.
 
 ## Input availability warnings
 
@@ -61,7 +55,7 @@ Auto leaves unproven sources unknown; Measured declares a physical power measure
 
 ## Zone temperatures and timing
 
-Configure → Zone temperatures selects one sensor or existing average helper per zone. Mapped readings drive completion and comfort protection in both planning policies; the raw Daikin reading remains separate. Explicit sensor failures prevent takeover and release affected ownership. The initial lead defaults to 90 minutes; qualified heating/cooling rates can extend it up to the default 180-minute maximum. Learning is on by default but rates require their own evidence. Partial preconditioning reports the predicted target shortfall. Coast checks use each room's bounds and passive drift; disabling temperature learning preserves qualified measured-load estimates. Shared load learning uses evidence from all rooms without counting the same measurement twice.
+**Configure → Climate rooms and airflow** lets you select one sensor or existing average helper per zone. Mapped readings drive completion and comfort protection in both planning policies; the raw Daikin reading remains separate. Explicit sensor failures prevent takeover and release affected ownership. The initial lead defaults to 90 minutes; qualified heating/cooling rates can extend it up to the default 180-minute maximum. Learning is on by default but rates require their own evidence. Partial preconditioning reports the predicted target shortfall. Coast checks use each room's bounds and passive drift; disabling temperature learning preserves qualified measured-load estimates. Shared load learning uses evidence from all rooms without counting the same measurement twice.
 
 ## Climate learning and decisions
 

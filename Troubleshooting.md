@@ -10,7 +10,7 @@ Use **Automatic control**, individual device-control switches, **Armed**, **Mode
 
 ## Installation or upgrade fails
 
-Home Assistant **2026.10.0** or newer is required. Restart after installing. Repair missing legacy EV target mappings through **Settings → System → Repairs**; migration retries immediately and preserves settings and recovery data. Reconfigure accepts the target and directs you to Repairs. Enable disabled entries first. Do not delete the entry or storage to bypass migration.
+Home Assistant **2026.12.0** or newer is required. Restart after installing. Repair missing legacy EV target mappings through **Settings → System → Repairs**; migration retries immediately and preserves settings and recovery data. Reconfigure accepts the target and directs you to Repairs. Enable disabled entries first. Do not delete the entry or storage to bypass migration.
 
 ## Load model stays in learning
 
@@ -29,7 +29,7 @@ Inspect the coverage sensor's latest-attempt and active-model details. Training 
 
 Current versions show categorical data-quality evidence and corrective steps rather than the old standalone Confidence breakdown sensor. Check actual timestamps, units, forecast age, internal gaps, and horizon coverage.
 
-For Solcast, choose **Forecast Today** and optionally **Forecast Tomorrow** in the second PV field. Peak Forecast Today and current-point-only sensors do not provide a safe full forecast. A combined Today/Tomorrow template is unnecessary when the second input is mapped.
+For Solcast, choose **Forecast Today** and optionally **Forecast Tomorrow** under **PV forecast sources**, in that order. Peak Forecast Today and current-point-only sensors do not provide a safe full forecast. A combined Today/Tomorrow template is unnecessary when the second input is mapped.
 
 The default horizon is 12 hours: at least 12 continuous hours is healthy coverage, 8–under 12 degraded, and under 8 unsafe. The built-in load forecast replaces external load forecasts. HAEO/HAFO configuration and `haeo.optimize` are no longer part of Energy Planner.
 
@@ -50,7 +50,7 @@ Automatic control records intent; Armed reports effective command authority. Ins
 - Missing healthy review cycles or configuration/model changes that invalidated reviewed evidence.
 - Storage failures or unresolved device restoration.
 
-Recovery after restart can retain the request and re-arm after healthy checks. A temporary scoped pause need not block unaffected areas. Do not enable Bypass safety gates just to hide the reported problem.
+Check **Recovery** for pending areas, input age and schedule status. Unaffected areas can run in **Active (Partial)**. If an upgrade retired your safety bypass, resolve preflight issues before enabling **Automatic control**.
 
 ## No planned actions or calendar events
 
@@ -74,9 +74,13 @@ Unexpected user target/mode changes supersede planner ownership and must be pres
 
 A still-loading profile entity does not require restoration when Energy Planner owns no profile. If ownership exists, verify the source integration, mapped options, and actual device profile; unresolved restoration remains actionable. The captured original profile must be preserved until restoration is confirmed.
 
+## AI scheduling is waiting
+
+Check [Decision source and provider selection](Enphase-and-AI#ai-setup), then **Recovery** and **Next actions**. At least one enabled area needs eligible inputs. Pending gateway confirmation can delay a request. A rejected schedule cannot authorise commands. Check recent decisions and execution results in diagnostics before using **Replan**.
+
 ## Explain is unavailable, missing, or rejected
 
-Configure an **AI task provider** under **Safety and troubleshooting** and verify `ai_task.generate_data` exists. Conversation-only agents are unsupported. A new AI Task in `unknown` state can be used immediately; missing or `unavailable` providers remain blocked.
+Configure an **AI Task provider** under **Planner settings → AI and notifications** and verify `ai_task.generate_data` exists. Conversation-only agents are unsupported. A new AI Task in `unknown` state can be used immediately; missing or `unavailable` providers remain blocked.
 
 Press **Explain** to request advice. It does not run automatically. Each press reports its outcome in a notification, including pending, rate-limited, rejected, or failed results. Calls have a five-minute minimum interval and configurable timeout. Advice must be a complete, evidence-based user action or a no-action-needed response. Rejection never prevents deterministic planning.
 

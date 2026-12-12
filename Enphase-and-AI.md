@@ -1,12 +1,12 @@
-<img src="images/banners/enphase-and-ai.png" alt="Enphase and AI — Battery profiles and on-demand explanations." width="1200">
+<img src="images/banners/enphase-and-ai.png" alt="Enphase and AI — Battery profiles, AI scheduling and explanations." width="1200">
 
-Use **Configure → Enphase** for profile control and **Configure → Safety and troubleshooting** for optional on-demand AI explanations.
+Open **Configure → Planner settings**. Use **Enphase** for profile mappings and **AI and notifications** for planning and explanations. You can use either independently.
 
 ## Enphase setup
 
 1. Select **Enphase Profile**, a `select` or `input_select` entity exposing the system profile.
-2. Set the exact profile option names available from your source integration.
-3. Review **Enphase profile minimum hold** and **Minimum Enphase savings**.
+2. Confirm the offered profile for each role. Check any ambiguous labels against your Enphase integration.
+3. Use **Advanced settings → Enphase** to adjust existing roles or review previously customised hold and savings thresholds.
 4. Enable **Enphase Profile control**, leave **Automatic control** off, and review the proposed actions and safety check.
 
 | Setting | Default profile name | Planning purpose |
@@ -27,15 +27,17 @@ Use **Current state**, **Next actions**, **Decision summary**, and the **Plan** 
 
 ## AI setup
 
-AI is optional. It uses Home Assistant **AI Task** entities and the `ai_task.generate_data` action; conversation-only agents cannot be selected.
+Open **Configure → Planner settings → AI and notifications**. Use a Home Assistant **AI Task** entity. Conversation-only agents are unsupported.
 
-1. Configure an AI Task provider in Home Assistant.
-2. Open **Configure → Safety and troubleshooting**.
-3. Select **AI task provider**, or leave it empty to use deterministic planning alone.
-4. Review **AI troubleshooting timeout**; the default is **20 seconds**.
-5. Press **Explain** on the planner device when you want a plan explanation or troubleshooting advice.
+| Goal | Choose |
+| --- | --- |
+| Local planning | Leave **Decision source** on **Deterministic** (default). |
+| On-demand advice | Set **AI Task provider** and press **Explain** on the planner device. This does not change the schedule. |
+| Scheduled AI planning | Set **Decision source** to **AI**. It uses the same provider unless you choose **Separate scheduled planning provider**, which also works without Explain configured. |
 
-A newly created AI Task with state `unknown` is usable immediately. No manual initialization call is needed. A missing or explicitly `unavailable` provider, or missing `ai_task.generate_data` action, makes Explain unavailable.
+In **Review**, inspect the proposed windows in **Plan** and validation results in **Next actions**. In **Automatic**, only locally validated actions can run. Changing source or provider retires the previous schedule and preserves arming. New commands wait for a valid plan.
+
+With steady inputs the default interval is 15 minutes. Material changes or **Replan** can request an earlier update after the minimum interval (default 5 minutes). Adjust it under **Advanced settings → Safety and troubleshooting**. Shorter intervals can increase provider costs.
 
 ## Explain behavior and limits
 
@@ -56,7 +58,7 @@ AI cannot call services or bypass constraints. Missing or rejected advice does n
 
 ## Privacy
 
-The deterministic planner runs locally. Your selected AI Task provider may run locally or in a cloud service; selected planning context goes to that provider when Explain is requested, subject to its privacy, availability, and cost policies.
+Scheduled AI planning sends forecasts, energy readings and relevant equipment and comfort targets automatically in both Review and Automatic. Explain sends context only when requested. A remote provider may process this data outside Home Assistant. [Review what is shared](https://github.com/barneyonline/ha-energy-planner/blob/v1.9.1/docs/ai-decision-mode.md#what-the-provider-receives).
 
 Energy Planner excludes raw prompts and raw model output from diagnostics and retained advice evidence. The provider may log requests independently, so review its configuration before using Explain.
 

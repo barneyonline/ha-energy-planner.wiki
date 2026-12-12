@@ -24,9 +24,7 @@ recovery retains the existing conservative ownership and reservation handling.
 After the grace expires, automatic charging pauses: the forecast does not authorize
 indefinite operation without live consumption. Full recovery requires two advancing source samples at least 60 seconds apart.
 The first sample can be retained for a 30-minute pairing window; only the newest must
-meet **Consumption recovery sample age**, configurable from 1–30 minutes under
-**Planner settings → Energy, battery, grid, and data** (default 15 for cloud sources;
-use 10 for faster sources).
+meet **Consumption recovery sample age**, which defaults to 15 minutes. Previously customised values remain editable under **Advanced settings → Energy, battery, grid, and data**.
 
 One fresh sample observed without another failure for 90 seconds establishes limited
 recovery. It retains the model's upper-load margin and original outage deadline. Existing

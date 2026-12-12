@@ -13,6 +13,9 @@ flowchart TD
     D[Recorder history] --> E[Background load and EV training]
     E --> C
     C --> F[Deterministic EV, HVAC, and battery planning]
+    C --> O[Optional scheduled AI proposal]
+    O --> P[Local schedule validation]
+    P --> G
     F --> G[Hard constraints and plan commit]
     G --> H[Entities, Plan calendar, diagnostics]
     G --> I[Serialized executor and runtime gates]
@@ -41,6 +44,7 @@ All modules below are under `custom_components/ha_energy_planner/`:
 | `executor.py`, `ev_control.py`, `hvac_control.py`, `enphase_control.py`, `command_models.py` | Serialized command/ownership transactions and execution evidence. |
 | `ev_adapter.py`, `hvac_adapter.py`, `enphase_adapter.py`, `adapter_helpers.py` | Home Assistant service calls, bounded confirmation, and rollback. |
 | `storage.py`, `durable_storage.py` | Versioned storage, acknowledged writes, dirty generations, cancellation and retry. |
+| `ai_runtime.py`, `ai_schedule.py`, `ai_projection.py` | Scheduled AI requests, local validation and projected demand. |
 | `ai_advisor.py`, `advice_runtime.py` | On-demand structured AI requests, privacy, validation, and lifetime checks. |
 | `entity.py`, entity platform modules, `plan_presentation.py`, `planner_presentation.py`, `diagnostics.py` | Stable entity surfaces, calendar/summary presentation, and bounded redacted evidence. |
 

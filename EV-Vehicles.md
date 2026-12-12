@@ -4,7 +4,7 @@
 
 ## Shared charger and vehicle setup
 
-Configure the shared charger's Plugged In sensor, charging feedback and charger control switch in **Configure → Planner settings**. Then use **Configure → Add vehicle** for each car. Each profile requires its own charging-port sensor, home-presence entity, SOC sensor and target-SOC sensor, plus a ready-by time. Vehicle charging power is optional; leave it blank to inherit the shared charger power. BMW CarData `CONNECTED` / `DISCONNECTED` and location `home` are supported. A home binary sensor may report `on` / `off`. Target SOC is read only: there is no configured target or target fallback.
+Configure **EV connected entity**, **EV charging state entity** and **EV charger control** in **Configure → Planner settings → Charger and charging policy**. Then use **Configure → Add vehicle** for each car. Each profile requires its own charging-port sensor, home-presence entity, SOC sensor and target-SOC sensor, plus a ready-by time. Vehicle charging power is optional; leave it blank to inherit the shared charger power. BMW CarData `CONNECTED` / `DISCONNECTED` and location `home` are supported. A home binary sensor may report `on` / `off`. Target SOC is read only: there is no configured target or target fallback.
 
 ## Automatic and manual vehicle selection
 

@@ -1,6 +1,6 @@
 <img src="images/banners/climate-and-presence.png" alt="Climate and Presence — Comfort-aware planning for your home." width="1200">
 
-Use **Configure → Climate and presence** for thermostat, zone, presence, comfort, and manual-override settings. Climate and Presence are now sections of one planner entry, not separate devices.
+Open **Configure → Planner settings → Climate and presence**. After mapping **Climate Zones**, open **Configure → Climate rooms and airflow** to set up room sensors, actuator pairs and verified safe open sets.
 
 ## Inputs
 
@@ -12,7 +12,7 @@ Use **Configure → Climate and presence** for thermostat, zone, presence, comfo
 | Daikin Power Sensor | Optional measured power in W/kW/MW | Supports thermal learning and load separation. |
 | Weather Forecast | Optional `weather` entity | For Bureau of Meteorology select **Hourly**. |
 | Climate Automations | Optional automation entities | Paused during takeover, including cancellation of in-flight automation actions, and restored on release. |
-| Climate Zones | Optional switches, input booleans, or climate entities | Switches/helpers are enabled and restored; zone thermostat targets are synchronized only when explicitly enabled. |
+| Climate Zones | Optional switches, input booleans or climate entities | Verify the room mappings and airflow rules before choosing **Zone control**. |
 | Scheduler Change Helper | Optional `input_boolean` | Configure together with the timer below, or leave both empty. |
 | Climate Scheduler Guard Timer | Optional `timer` | Paired guard for an external schedule-versus-manual classifier. |
 | Manual Override Helper | Optional `input_boolean` | On immediately releases and blocks planner HVAC control for the configured bounded duration. |
@@ -44,11 +44,13 @@ Enable **Climate control**, keep **Automatic control** off, and inspect **Next a
 
 ## Main thermostat and zones
 
-The planner turns on an off main thermostat, confirms operating mode, then applies and confirms the main target. It captures restorable main state before takeover.
+Choose **Shared**, **Synchronised targets** or **Independent** under **Zone control**. Independent control requires verified room pairs and airflow rules. Only enter open sets confirmed safe for your installation.
 
-**Synchronise configured zone temperatures** is off by default. When enabled, at least one zone `climate` entity is required. The planner confirms the main target first, allowing Daikin to update subordinate temperature bounds, then applies that target to configured zone thermostats. When disabled, zone thermostat targets stay unchanged; mapped zone switches/helpers can still be controlled and restored.
+For tariff preconditioning with unpaired switches and thermostats, the planner preserves airflow and leaves closed rooms off. It saves targets only from active thermostats in the same mode. When a running Daikin needs another paired room, both planning modes check its saved target and wait for head and room feedback. Release restores only settings still under planner control.
 
-The earlier **Precondition configured zones only** behavior is retired. Main-target changes are always part of tariff preconditioning. Missing main rollback targets block new takeover in every configuration; off zones with no finite target are deferred from temperature synchronization while eligible main controls and zones remain available. A later takeover can synchronize a recovered zone. Independent eligible EV control can continue.
+**Allow safe Off starts (AirBase)** is opt-in. Synchronised starts from Off require fresh, complete heating and cooling settings for the head and zones. [AirBase requirements and recovery](https://github.com/barneyonline/ha-energy-planner/blob/v1.9.1/docs/hvac-restoration-recovery.md#opt-in-airbase-starts-from-off).
+
+For **Deterministic preconditioning timing**, choose **Adaptive** to use learned room rates with the base lead as fallback, **Fixed** to use the base lead, or **Off** to disable tariff preparation. AI planning can compare deeper and shallower preparation. Check actual room temperatures and device feedback to confirm the result.
 
 ## Manual override and scheduler guards
 
@@ -100,7 +102,7 @@ Main-unit shutdowns during release or settings recovery can also switch zone cli
 
 
 
-Configure **Zone temperatures** to use one sensor or existing average helper per zone. Mapped readings drive completion and comfort protection; explicit failures prevent takeover and release affected ownership. Default lead is 90 minutes, with qualified heating/cooling rates allowed up to 180 minutes without replacing saved settings. Partial preconditioning reports predicted shortfall. Each room retains its own comfort and coast limits. Disabling temperature learning preserves qualified measured-load estimates; shared load evidence is not counted twice.
+Use **Climate rooms and airflow** to use one sensor or existing average helper per zone. Mapped readings drive completion and comfort protection; explicit failures prevent takeover and release affected ownership. Default lead is 90 minutes, with qualified heating/cooling rates allowed up to 180 minutes without replacing saved settings. Partial preconditioning reports predicted shortfall. Each room retains its own comfort and coast limits. Disabling temperature learning preserves qualified measured-load estimates; shared load evidence is not counted twice.
 
 Economic learning is separate from legacy tariff eligibility. Auto, Measured and Estimated HVAC power provenance distinguish physical measurements from synthetic sources; estimated or unknown power cannot validate economic savings. A dedicated climate audit retains 100 deduplicated records for 30 days. See [climate decision policy and missed-window explanations](https://github.com/barneyonline/ha-energy-planner/blob/main/docs/climate-decisions.md), and [Recovery Diagnostics](Recovery-Diagnostics) for startup feedback, pending restoration and interrupted acquisition.
 

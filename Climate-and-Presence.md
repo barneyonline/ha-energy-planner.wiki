@@ -48,6 +48,8 @@ Choose **Shared**, **Synchronised targets** or **Independent** under **Zone cont
 
 For tariff preconditioning with unpaired switches and thermostats, the planner preserves airflow and leaves closed rooms off. It saves targets only from active thermostats in the same mode. When a running Daikin needs another paired room, both planning modes check its saved target and wait for head and room feedback. Release restores only settings still under planner control.
 
+**Allow safe Off starts (AirBase)** is opt-in. Synchronised starts from Off require fresh, complete heating and cooling settings for the head and zones. [AirBase requirements and recovery](https://github.com/barneyonline/ha-energy-planner/blob/v1.9.1/docs/hvac-restoration-recovery.md#opt-in-airbase-starts-from-off).
+
 For **Deterministic preconditioning timing**, choose **Adaptive** to use learned room rates with the base lead as fallback, **Fixed** to use the base lead, or **Off** to disable tariff preparation. AI planning can compare deeper and shallower preparation. Check actual room temperatures and device feedback to confirm the result.
 
 <details>
